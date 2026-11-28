@@ -19,7 +19,8 @@ import kotlinx.coroutines.*
     val apps by vm.apps.collectAsState();val stats by vm.checkin.collectAsState()
     var query by remember {mutableStateOf("")};var filter by remember {mutableStateOf("Wszystkie")}
     var selected by remember {mutableStateOf<String?>(null)};var action by remember {mutableStateOf<Action?>(null)}
-    LaunchedEffect(full){vm.refresh()}
+    LaunchedEffect(full){vm.ensureApps(full)}
+    val loading by vm.loading.collectAsState()
     val row=apps.firstOrNull {it.pkg==selected}
     if(row!=null){
         androidx.activity.compose.BackHandler{selected=null}
@@ -53,7 +54,8 @@ import kotlinx.coroutines.*
         stats.awakePercent?.let {Text("Czas czuwania CPU przy wygaszonym ekranie · "+num(it,"%"))}
         OutlinedTextField(query,{query=it},label={Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_szukaj_aplikacji))},singleLine=true)
         Row(Modifier.horizontalScroll(rememberScrollState())){listOf("Wszystkie","Systemowe","Użytkownika","W tle").forEach { FilterChip(filter==it,{filter=it},{Text(it)}) }}
-        Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_odswiez_dane)){vm.refresh()}
+        Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_odswiez_dane),!loading){vm.refresh()}
+        if(loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         LazyColumn {
             items(apps.filter { (it.pkg.contains(query,true)||it.label.contains(query,true)) && when(filter){
                 "Systemowe"->it.system;"Użytkownika"->!it.system;"W tle"->it.rare;else->true

@@ -22,10 +22,16 @@ class LensModel(val app:Application):AndroidViewModel(app) {
     val apps=MutableStateFlow<List<AppRow>>(emptyList())
     val checkin=MutableStateFlow(Checkin(emptyMap(),null,emptyList()))
     val message=MutableStateFlow("")
+    val loading=MutableStateFlow(false)
+    private var loadedWithShizuku:Boolean?=null
+    /** Ładuje listę tylko raz (lub po zmianie dostępu do Shizuku), a nie przy każdym wejściu na zakładkę. */
+    fun ensureApps(full:Boolean){ if(loadedWithShizuku!=full) refresh() }
     fun task(block:suspend ()->Unit){ viewModelScope.launch(Dispatchers.IO) {
         try { block() } catch(e:CancellationException){throw e} catch(e:Exception){ message.value=e.localizedMessage ?: "Operacja nie powiodła się" }
     } }
-    fun refresh()=task {
+    fun refresh()=task { loading.value=true; try { loadApps() } finally { loading.value=false } }
+    private suspend fun loadApps() {
+        val full=app.lens.bridge.available
         val pm=app.packageManager
         val stats=if(app.lens.bridge.available) runCatching { parseCheckin(app.lens.bridge.run("dumpsys","batterystats","--checkin")) }
             .onFailure { message.value=it.message.orEmpty() }.getOrNull() else null
@@ -42,6 +48,7 @@ class LensModel(val app:Application):AndroidViewModel(app) {
                 usage!=null && (usage[pkg]?.totalTimeInForeground ?: 0)<300000 && (drain?.mah ?: 0.0)>=10,
                 (shared[info.uid] ?: 0)>1)
         }.sortedWith(compareByDescending<AppRow>{it.drain?.mah ?: -1.0}.thenBy{it.label.lowercase()})
+        loadedWithShizuku=full
     }
     fun export(uri:Uri,json:Boolean)=task {
         val samples=dao.history(System.currentTimeMillis()-30L*86400000)
