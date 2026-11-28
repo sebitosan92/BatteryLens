@@ -11,19 +11,29 @@ param([Parameter(Mandatory)][string]$Notes)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
+# Komendy natywne (git, gh) piszą postęp na stderr; w PowerShell 5.1 nie może to przerywać skryptu.
+function Invoke-Native([scriptblock]$Command) {
+    $ErrorActionPreference = 'Continue'
+    & $Command 2>&1 | ForEach-Object { "$_" } | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Polecenie nie powiodło się: $Command" }
+}
+
 if (-not (Test-Path "$HOME/.batterylens/keystore.properties")) { throw "Brak ~/.batterylens/keystore.properties (klucz wydań)." }
 if (git status --porcelain) { throw "Drzewo git nie jest czyste. Zatwierdź zmiany przed wydaniem." }
 $version = (Select-String -Path app/build.gradle.kts -Pattern 'versionName = "([^"]+)"').Matches[0].Groups[1].Value
 $tag = "v$version"
-if (git tag --list $tag) { throw "Tag $tag już istnieje. Podnieś versionName i versionCode." }
+$tagExists = [bool](git tag --list $tag)
+if ($tagExists -and (gh release view $tag 2>$null)) { throw "Wydanie $tag już istnieje. Podnieś versionName i versionCode." }
+if ($tagExists) { Write-Host "Tag $tag istnieje bez wydania: wznawiam publikację." ; git checkout -q $tag }
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr" }
 
-.\gradlew.bat :app:testDebugUnitTest :app:assembleRelease
-if ($LASTEXITCODE -ne 0) { throw "Build lub testy nie przeszły." }
+Invoke-Native { .\gradlew.bat -q :app:testDebugUnitTest :app:assembleRelease }
 
 $apk = "app/build/outputs/apk/release/BatteryLens-$version.apk"
 Copy-Item app/build/outputs/apk/release/app-release.apk $apk -Force
-git tag -a $tag -m "BatteryLens $version"
-git push origin $tag
-gh release create $tag $apk --title "BatteryLens $version" --notes $Notes
+if ($tagExists) { git checkout -q - } else {
+    Invoke-Native { git tag -a $tag -m "BatteryLens $version" }
+    Invoke-Native { git push origin $tag }
+}
+Invoke-Native { gh release create $tag $apk --title "BatteryLens $version" --notes $Notes }
 Write-Host "Opublikowano $tag. Aplikacja zaproponuje aktualizację przy następnym sprawdzeniu."
