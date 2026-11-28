@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Buduje podpisane wydanie BatteryLens i publikuje je w GitHub Releases.
 .DESCRIPTION
