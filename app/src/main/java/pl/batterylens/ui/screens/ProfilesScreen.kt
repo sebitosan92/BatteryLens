@@ -47,6 +47,7 @@ private fun hour(h: Int) = "%02d:00".format(h)
 @Composable
 fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo: (String, List<Long>) -> Unit) {
     val c = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var active by remember { mutableStateOf("") }
@@ -107,7 +108,7 @@ fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo:
                 if (editing != active) {
                     Spacer(Modifier.height(Spacing.md))
                     FilledTonalButton({ scope.launch { vm.profiles.select(editing); active = editing
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm); vm.message.value = c.getString(R.string.pr_activated, editing) } },
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm); vm.message.value = res.getString(R.string.pr_activated, editing) } },
                         Modifier.fillMaxWidth().heightIn(min = Size.touch)) { Text(stringResource(R.string.pr_set_active, editing)) }
                 }
 
@@ -219,10 +220,10 @@ fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo:
                     val draft = profile; val name = editing
                     vm.task {
                         draft.targets.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach {
-                            require(!vm.controls.protected(it) && vm.controls.appInfo(it).flags and ApplicationInfo.FLAG_SYSTEM == 0) { c.getString(R.string.pr_bad_target, it) }
+                            require(!vm.controls.protected(it) && vm.controls.appInfo(it).flags and ApplicationInfo.FLAG_SYSTEM == 0) { res.getString(R.string.pr_bad_target, it) }
                         }
                         vm.profiles.save(name, draft); saved = draft; summaries[name] = draft
-                        vm.message.value = c.getString(R.string.pr_saved, name)
+                        vm.message.value = res.getString(R.string.pr_saved, name)
                     }
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 }, Modifier.weight(1f).heightIn(min = Size.touch + Spacing.sm), enabled = dirty, shape = RoundedCornerShape(Radius.pill)) {
@@ -238,7 +239,7 @@ fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo:
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             vm.task {
                 val ids = list.mapNotNull { a -> runCatching { vm.controls.apply(a) }.getOrNull() }
-                showUndo(c.resources.getQuantityString(R.plurals.opt_done, ids.size, ids.size), ids)
+                showUndo(res.getQuantityString(R.plurals.opt_done, ids.size, ids.size), ids)
             }
         }
     }

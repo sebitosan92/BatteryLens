@@ -42,6 +42,7 @@ fun shizukuStage(c: Context): ShizukuStage {
 @Composable
 fun ShizukuCard(tick: Int, open: (Intent) -> Unit, onError: (String) -> Unit, grantAll: (List<String>) -> Unit) {
     val c = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val stage = remember(tick) { shizukuStage(c) }
     val missing = remember(tick, stage) {
         if (stage != ShizukuStage.Connected) emptyList()
@@ -78,7 +79,7 @@ fun ShizukuCard(tick: Int, open: (Intent) -> Unit, onError: (String) -> Unit, gr
                     OutlinedButton({ open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }) { Text(stringResource(R.string.shz_dev_options)) }
                 }
                 ShizukuStage.NoPermission -> Button({
-                    runCatching { Shizuku.requestPermission(5) }.onFailure { onError(c.getString(R.string.shz_request_failed)) }
+                    runCatching { Shizuku.requestPermission(5) }.onFailure { onError(res.getString(R.string.shz_request_failed)) }
                 }) { Text(stringResource(R.string.shz_connect)) }
                 ShizukuStage.Connected -> if (missing.isNotEmpty()) Button({ grantAll(missing) }) {
                     Text(stringResource(R.string.shz_grant, missing.size))

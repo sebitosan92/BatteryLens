@@ -56,6 +56,7 @@ fun duration(minutes: Long): String = when {
 @Composable
 fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, contentPadding: PaddingValues) {
     val c = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val haptic = LocalHapticFeedback.current
     val saved by vm.latest.collectAsState(null)
     var live by remember { mutableStateOf<Sample?>(null) }
@@ -214,7 +215,7 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             vm.task {
                 val ids = list.mapNotNull { a -> runCatching { vm.controls.apply(a) }.getOrNull() }
-                val msg = c.resources.getQuantityString(R.plurals.opt_done, ids.size, ids.size)
+                val msg = res.getQuantityString(R.plurals.opt_done, ids.size, ids.size)
                 actions.showUndo(msg, ids)
             }
         }
@@ -239,6 +240,7 @@ private fun StatusChip(label: Int, ok: Boolean, onClick: () -> Unit) {
 @Composable
 fun describe(a: Action): String {
     val c = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     return when (a.kind) {
         "Ekran" -> when (displaySettings[a.target.substringAfter('/')]?.role) {
             "rate" -> stringResource(R.string.opt_rate, a.value.substringBefore('.'))
@@ -248,8 +250,12 @@ fun describe(a: Action): String {
             "aod" -> stringResource(if (a.value == "1") R.string.opt_aod_on else R.string.opt_aod)
             else -> stringResource(R.string.opt_setting, a.target, a.value)
         }
-        "Ograniczenie" -> stringResource(R.string.opt_restrict,
-            runCatching { c.packageManager.getApplicationInfo(a.target, 0).loadLabel(c.packageManager).toString() }.getOrDefault(a.target))
+        "Ograniczenie" -> stringResource(if (a.value in setOf("ignore", "deny")) R.string.opt_restrict else R.string.opt_allow, appLabel(c, a.target))
+        "Zatrzymanie" -> stringResource(R.string.opt_stop, appLabel(c, a.target))
+        "Pakiet" -> stringResource(if (a.value.startsWith("disable")) R.string.opt_disable else R.string.opt_enable, appLabel(c, a.target))
+        "Kubełek" -> stringResource(R.string.opt_bucket, appLabel(c, a.target), valueLabel(c, a.kind, a.target, a.value))
+        "Doze" -> stringResource(if (a.value == "force-idle") R.string.opt_doze_on else R.string.opt_doze_off)
+        "Dostęp" -> stringResource(R.string.opt_grant, a.target)
         else -> "${a.kind} · ${a.target} → ${a.value}"
     }
 }

@@ -163,6 +163,7 @@ fun AppDetailScreen(
     back: () -> Unit, open: (Intent) -> Unit, care: (Int) -> Unit, showUndo: (String, List<Long>) -> Unit,
 ) {
     val c = LocalContext.current
+    val res = androidx.compose.ui.platform.LocalResources.current
     val haptic = LocalHapticFeedback.current
     val apps by vm.apps.collectAsState()
     val row = apps.firstOrNull { it.pkg == pkg } ?: run { LaunchedEffect(Unit) { back() }; return }
@@ -276,7 +277,7 @@ fun AppDetailScreen(
         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
         vm.task {
             val id = vm.controls.apply(a)
-            showUndo(c.getString(if (id == null) R.string.act_already else R.string.act_done), listOfNotNull(id))
+            showUndo(res.getString(if (id == null) R.string.act_already else R.string.act_done), listOfNotNull(id))
             vm.refresh()
         }
     }
