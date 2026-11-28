@@ -23,15 +23,18 @@ if (git status --porcelain) { throw "Drzewo git nie jest czyste. Zatwierdź zmia
 $version = (Select-String -Path app/build.gradle.kts -Pattern 'versionName = "([^"]+)"').Matches[0].Groups[1].Value
 $tag = "v$version"
 $tagExists = [bool](git tag --list $tag)
-if ($tagExists -and (gh release view $tag 2>$null)) { throw "Wydanie $tag już istnieje. Podnieś versionName i versionCode." }
-if ($tagExists) { Write-Host "Tag $tag istnieje bez wydania: wznawiam publikację." ; git checkout -q $tag }
+$ErrorActionPreference = 'Continue'
+gh release view $tag *> $null; $releaseExists = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = 'Stop'
+if ($releaseExists) { throw "Wydanie $tag już istnieje. Podnieś versionName i versionCode." }
+if ($tagExists) { Write-Host "Tag $tag istnieje bez wydania: wznawiam publikację."; Invoke-Native { git checkout -q $tag } }
 if (-not $env:JAVA_HOME) { $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr" }
 
 Invoke-Native { .\gradlew.bat -q :app:testDebugUnitTest :app:assembleRelease }
 
 $apk = "app/build/outputs/apk/release/BatteryLens-$version.apk"
 Copy-Item app/build/outputs/apk/release/app-release.apk $apk -Force
-if ($tagExists) { git checkout -q - } else {
+if ($tagExists) { Invoke-Native { git checkout -q - } } else {
     Invoke-Native { git tag -a $tag -m "BatteryLens $version" }
     Invoke-Native { git push origin $tag }
 }
