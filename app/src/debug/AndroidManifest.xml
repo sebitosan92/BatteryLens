@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Tylko w wersji debug: porównanie wariantów designu na telefonie. -->
+        <activity android:name=".ui.design.DesignLabActivity" android:exported="true" android:label="BatteryLens · Design Lab"/>
+    </application>
+</manifest>
