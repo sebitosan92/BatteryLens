@@ -215,6 +215,10 @@ fun AppDetailScreen(
         val details = remember(row.drain) { breakdown(row.drain?.details.orEmpty()) }
         if (details.isNotEmpty()) {
             SectionHeader(stringResource(R.string.detail_breakdown))
+            if (details.any { it.icon == R.drawable.ic_timer }) {
+                Text(stringResource(R.string.detail_wakelock_help), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = Spacing.sm))
+            }
             GroupCard {
                 details.forEachIndexed { i, d ->
                     InfoRow(d.icon, d.title, d.value, supporting = d.subtitle)
@@ -381,7 +385,8 @@ fun breakdown(details: List<String>): List<BreakdownItem> {
             head.startsWith("CPU (") -> tail.removeSuffix(" ms").toLongOrNull()?.takeIf { it > 0 }?.let {
                 out += BreakdownItem(R.drawable.ic_memory, "CPU " + head.removePrefix("CPU (").removeSuffix(")"), null, formatMs(it), it) }
             head.startsWith("Wakelock ") -> tail.substringBefore(" ms").toLongOrNull()?.takeIf { it > 0 }?.let {
-                locks += BreakdownItem(R.drawable.ic_timer, "Wakelock", head.removePrefix("Wakelock "), formatMs(it), it) }
+                val tag = head.removePrefix("Wakelock ")
+                locks += BreakdownItem(R.drawable.ic_timer, wakelockName(tag), tag, formatMs(it), it) }
             head.startsWith("Alarm ") -> tail.substringBefore(" ").toLongOrNull()?.takeIf { it > 0 }?.let {
                 out += BreakdownItem(R.drawable.ic_alarm, "Alarmy wybudzające", head.removePrefix("Alarm "), "$it×", it * 1000) }
             head.startsWith("Zadanie ") || head.startsWith("Synchronizacja ") -> tail.removeSuffix(" ms").toLongOrNull()?.takeIf { it > 0 }?.let {
@@ -399,4 +404,23 @@ fun breakdown(details: List<String>): List<BreakdownItem> {
         }
     }
     return out.sortedByDescending { it.weight } + locks.sortedByDescending { it.weight }.take(5)
+}
+
+/** Czytelna nazwa znanych wakelocków; pozostałe opisane ogólnie. */
+fun wakelockName(tag: String): String {
+    val t = tag.lowercase()
+    return when {
+        "c2dm" in t || "gcm" in t || "fcm" in t -> "Powiadomienia push (Google)"
+        "firebase" in t -> "Obsługa powiadomień (Firebase)"
+        "notificationmanagerservice" in t -> "Wyświetlanie powiadomienia"
+        "*launch*" in t -> "Uruchamianie aplikacji"
+        "windowmanager" in t -> "Utrzymanie ekranu"
+        "audiomix" in t || "audio" in t -> "Odtwarzanie dźwięku"
+        "*job*" in t || "jobscheduler" in t -> "Zadanie w tle"
+        "*sync*" in t || "sync" in t -> "Synchronizacja"
+        "*alarm*" in t || "alarm" in t -> "Alarm"
+        "location" in t || "gps" in t -> "Lokalizacja"
+        "wifi" in t || "network" in t || "socket" in t -> "Połączenie sieciowe"
+        else -> "Wakelock aplikacji"
+    }
 }

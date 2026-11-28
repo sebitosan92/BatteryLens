@@ -226,6 +226,7 @@
   <string name="detail_shared_title">Wspólny identyfikator UID</string>
   <string name="detail_shared_body">Statystyki obejmują też: %1$s</string>
   <string name="detail_breakdown">Rozbicie zużycia</string>
+  <string name="detail_wakelock_help">Wakelock to prośba aplikacji, by procesor nie zasypiał przy zgaszonym ekranie (np. aby odebrać powiadomienie). Każda aplikacja może mieć kilka różnych. Milisekundy i sekundy są nieszkodliwe. Minuty lub godziny, zwłaszcza w nocy, wskazują na drenaż.</string>
   <string name="detail_no_shizuku">Rozbicie zużycia (CPU, wakelocki, alarmy, sieć) wymaga połączenia z Shizuku.</string>
   <string name="detail_actions">Akcje</string>
   <string name="detail_settings_body">Systemowy ekran informacji o aplikacji</string>
@@ -255,4 +256,41 @@
   <string name="bucket_rare_body">Zadania i alarmy grupowane, rzadsze wybudzenia</string>
   <string name="bucket_restricted">Ograniczona</string>
   <string name="bucket_restricted_body">Najmocniejsze ograniczenie, nawet raz na dobę</string>
+
+  <!-- Analiza -->
+  <string name="an_24h">24 h</string>
+  <string name="an_7d">7 dni</string>
+  <string name="an_30d">30 dni</string>
+  <string name="an_level">Poziom</string>
+  <string name="an_power">Moc</string>
+  <string name="an_temp">Temperatura</string>
+  <string name="an_screen_time">Czas ekranu</string>
+  <string name="an_avg_drain">Średni pobór</string>
+  <string name="an_avg_drain_hint">z licznika ładunku, także w nocy</string>
+  <string name="an_top_app">Najwięcej energii przy włączonym ekranie</string>
+  <string name="an_chart">Wykres</string>
+  <string name="an_chart_hint">Dotknij lub przeciągnij po wykresie, aby zobaczyć szczegóły. Dwa palce: przybliżanie.</string>
+  <string name="an_chart_desc">Wykres: %1$s w czasie</string>
+  <string name="an_foreground">Na pierwszym planie: %1$s</string>
+  <string name="an_screen_off">Ekran wyłączony</string>
+  <string name="an_no_foreground">Brak danych o aplikacji</string>
+  <string name="an_reset_zoom">Pokaż cały zakres</string>
+  <string name="an_min">Minimum</string>
+  <string name="an_avg">Średnio</string>
+  <string name="an_max">Maksimum</string>
+  <string name="an_modes">Ekran i sen</string>
+  <string name="an_mode_on">Ekran włączony</string>
+  <string name="an_mode_off">Ekran wyłączony</string>
+  <string name="an_mode_doze">Głęboki sen (Doze)</string>
+  <string name="an_modes_hint">Czasy z ciągłych pomiarów monitora. W głębokim śnie telefon rzadko się budzi, więc ten czas może być zaniżony.</string>
+  <string name="an_before_after">Przed i po zmianie</string>
+  <string name="an_change">%1$s · %2$s</string>
+  <string name="an_before">Pobór przy wygaszonym ekranie przed</string>
+  <string name="an_after">Pobór przy wygaszonym ekranie po</string>
+  <string name="an_model_1000">Na 1000 mAh różnica ok. %1$s h przy podobnym użyciu</string>
+  <string name="an_need_30min">Potrzeba po 30 min pomiarów przed i po zmianie</string>
+  <string name="an_apps_period">Zużycie aplikacji w okresie</string>
+  <string name="an_night_locks">Nocne wakelocki</string>
+  <string name="an_export">Eksport danych</string>
+  <string name="an_export_body">Próbki z ostatnich 30 dni, zapis w wybranym miejscu</string>
 </resources>

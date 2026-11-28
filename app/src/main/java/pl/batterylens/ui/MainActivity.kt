@@ -87,7 +87,7 @@ class MainActivity:ComponentActivity(){
                             openAccess={ go("more/access") },
                             openBatterySaver={ open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) },
                             showUndo=showUndo),inset) }
-                        composable("analysis"){ Section(R.string.nav_analysis,inset){ History(vm) } }
+                        composable("analysis"){ AnalysisScreen(vm,full,inset) }
                         composable("apps"){ AppsListScreen(vm,full,inset,{ go("apps/$it") },{ go("more/access") }) }
                         composable("apps/{pkg}"){ e -> AppDetailScreen(vm,e.arguments?.getString("pkg").orEmpty(),full,inset,
                             { nav.popBackStack() },{ open(it) },{ care(it) },showUndo) }
