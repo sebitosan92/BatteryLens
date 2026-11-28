@@ -59,7 +59,7 @@ W zakładce **Dostęp → Aktualizacje** wybierz **Sprawdź aktualizacje**. Apli
 ## Wydania (dla autora)
 
 1. Podnieś `versionCode` i `versionName` w `app/build.gradle.kts` i zatwierdź zmianę.
-2. W PowerShell uruchom `.\scriptselease.ps1 -Notes "Opis zmian"`. Skrypt uruchomi testy, zbuduje podpisany APK, utworzy tag i wydanie na GitHubie.
+2. W PowerShell uruchom `.\scripts\release.ps1 -Notes "Opis zmian"`. Skrypt uruchomi testy, zbuduje podpisany APK, utworzy tag i wydanie na GitHubie.
 
 Klucz podpisu wydań jest w `%USERPROFILE%\.batterylens\` (`release.jks` + `keystore.properties`) i **nie trafia do repozytorium**. Zrób kopię zapasową tego katalogu. Bez tego klucza kolejne wersje nie zainstalują się jako aktualizacja i trzeba będzie odinstalować aplikację razem z danymi.
 
