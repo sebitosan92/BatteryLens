@@ -107,6 +107,10 @@ class MainActivity:ComponentActivity(){
         val samsung=remember { oneUi(this) }
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Title(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_konfiguracja_dostepu))
+            ShizukuCard(tick,{ open(it) },{ vm.message.value=it }){ perms -> vm.task {
+                perms.forEach { vm.controls.apply(Action("Dostęp",it,"grant")) }
+                runOnUiThread { tick++ }; vm.message.value=getString(R.string.shz_granted)
+            } }
             UpdateSection(vm.updates)
             Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_podstawowy_pomiary_baterii_i_temperatury_sa_dostepne_od_razu))
             Text("Rozszerzony · statystyki użycia: "+if(usageAccess(this@MainActivity)) "dostępne" else "wyłączone")
@@ -129,19 +133,6 @@ class MainActivity:ComponentActivity(){
                     open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null)))
                 }
                 listOf("Uśpione","W głębokim uśpieniu","Nigdy nieusypiane").forEachIndexed { i,label->Btn(label){care(i)} }
-            }
-            Text("Pełny · Shizuku "+if(full)"połączone" else "wymaga konfiguracji")
-            Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_1_zainstaluj_shizuku_w_ustawieniach_telefonu_otworz_informacje))
-            Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_2_polacz_telefon_z_wi_fi_w_opcjach_programisty_wlacz_debugowan))
-            Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_opcje_programisty)){open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),Intent(Settings.ACTION_SETTINGS))}
-            Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_3_w_shizuku_wybierz_parowanie_w_ustawieniach_debugowania_wybie))
-            Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_otworz_shizuku)){packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")?.let { open(it) } ?: run { vm.message.value="Zainstaluj aplikację Shizuku" }}
-            Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_polacz_batterylens)){runCatching { Shizuku.requestPermission(5) }.onFailure {vm.message.value="Uruchom usługę w Shizuku"}}
-            if(full) grantNames.forEach { perm->
-                val granted=checkSelfPermission("android.permission."+perm)==PackageManager.PERMISSION_GRANTED
-                Btn(if(granted) "$perm · nadano" else "Nadaj $perm",!granted){
-                    vm.task {vm.controls.apply(Action("Dostęp",perm,"grant"));runOnUiThread {tick++};vm.message.value="Sprawdzono $perm"}
-                }
             }
             Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_przejdz_do_pomiarow),action=done)
         }

@@ -174,4 +174,22 @@
   <string name="sug_action_fix">Napraw</string>
   <string name="sug_action_connect">Połącz</string>
   <string name="sug_action_update">Aktualizuj</string>
+
+  <!-- Shizuku -->
+  <string name="shz_not_installed_title">Shizuku nie jest zainstalowane</string>
+  <string name="shz_not_installed_body">Shizuku daje BatteryLens uprawnienia systemowe bez roota: zużycie aplikacji, optymalizację i ograniczanie tła.</string>
+  <string name="shz_get">Pobierz Shizuku</string>
+  <string name="shz_not_running_title">Usługa Shizuku nie działa</string>
+  <string name="shz_not_running_body">Otwórz Shizuku i uruchom usługę przez Debugowanie bezprzewodowe (wymaga Wi-Fi): Parowanie, potem Uruchom. Po restarcie telefonu usługę trzeba uruchomić ponownie.</string>
+  <string name="shz_open">Otwórz Shizuku</string>
+  <string name="shz_dev_options">Opcje programisty</string>
+  <string name="shz_no_permission_title">Shizuku działa</string>
+  <string name="shz_no_permission_body">Zezwól BatteryLens na korzystanie z Shizuku. Pojawi się okno z prośbą o zgodę.</string>
+  <string name="shz_connect">Połącz BatteryLens</string>
+  <string name="shz_request_failed">Shizuku nie odpowiada. Uruchom ponownie usługę w aplikacji Shizuku.</string>
+  <string name="shz_connected_title">Połączono z Shizuku</string>
+  <string name="shz_connected_body">Zużycie aplikacji, optymalizacja i diagnostyka są dostępne.</string>
+  <string name="shz_connected_missing">Nadaj jeszcze uprawnienia diagnostyczne, aby odczytywać statystyki baterii bezpośrednio.</string>
+  <string name="shz_grant">Nadaj uprawnienia (%1$d)</string>
+  <string name="shz_granted">Nadano uprawnienia diagnostyczne</string>
 </resources>
