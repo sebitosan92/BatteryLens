@@ -105,16 +105,18 @@ class Controls(private val c:Context) {
         }
     }
     private fun expected(a:Action)=if(a.kind=="Kubełek") mapOf("active" to "10","frequent" to "20","rare" to "40","restricted" to "45")[a.value] else a.value
-    suspend fun apply(a:Action)=lock.withLock {
+    /** Wykonuje akcję; zwraca id wpisu w dzienniku albo null, gdy stan już był docelowy. */
+    suspend fun apply(a:Action):Long? = lock.withLock {
         if(a.kind in packageActions) packageGuard(a)
         if(a.kind=="Ekran") require(a.value in discovered()[a.target].orEmpty())
         val previous=read(a)
-        if(previous!=null && previous==expected(a)) return@withLock
+        if(previous!=null && previous==expected(a)) return@withLock null
         val id=dao.log(Change(time=System.currentTimeMillis(),kind=a.kind,target=a.target,previous=previous,value=a.value,state="W toku"))
         try {
             write(a,a.value)
             check(previous==null || read(a)==expected(a)) { "System nie potwierdził zmiany" }
             dao.mark(id,"Wykonano")
+            id
         }
         catch(e:Exception){ dao.mark(id,"Błąd: "+e.message.orEmpty().take(160)); throw e }
     }

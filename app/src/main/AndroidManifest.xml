@@ -13,6 +13,8 @@
     <uses-feature android:name="android.hardware.nfc" android:required="false"/>
     <!-- Monitor uruchamiany z widocznego ekranu. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <!-- Wznowienie włączonego monitora po restarcie telefonu. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <!-- Bieżący pomiar i alerty. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -25,14 +27,20 @@
     <uses-permission android:name="android.permission.BATTERY_STATS" tools:ignore="ProtectedPermissions"/>
     <uses-permission android:name="android.permission.DUMP" tools:ignore="ProtectedPermissions"/>
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
-    <application android:name=".LensApp" android:allowBackup="false" android:label="@string/app_name" android:theme="@android:style/Theme.Material.NoActionBar">
+    <application android:name=".LensApp" android:allowBackup="false" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/Theme.BatteryLens" android:enableOnBackInvokedCallback="true">
         <activity android:name=".ui.MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
         <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
         <service android:name=".monitor.Monitor" android:foregroundServiceType="specialUse" android:exported="false">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started local battery current and temperature recorder"/>
         </service>
-        <service android:name=".monitor.LensTile" android:exported="true" android:icon="@android:drawable/ic_lock_idle_charging" android:label="@string/app_name" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+        <service android:name=".monitor.LensTile" android:exported="true" android:icon="@drawable/ic_bolt" android:label="@string/app_name" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
         <receiver android:name=".update.InstallReceiver" android:exported="false"/>
+        <receiver android:name=".monitor.RestartReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <receiver android:name=".monitor.LensWidgetReceiver" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver>
     </application>
 </manifest>

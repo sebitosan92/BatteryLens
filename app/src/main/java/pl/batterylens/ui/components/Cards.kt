@@ -75,7 +75,7 @@ fun SuggestionCard(
     title: String,
     body: String,
     level: DrainLevel,
-    actionLabel: String,
+    actionLabel: String?,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -88,8 +88,10 @@ fun SuggestionCard(
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.width(Spacing.sm))
-            FilledTonalButton(onAction, Modifier.heightIn(min = Size.touch)) { Text(actionLabel) }
+            if (actionLabel != null) {
+                Spacer(Modifier.width(Spacing.sm))
+                FilledTonalButton(onAction, Modifier.heightIn(min = Size.touch)) { Text(actionLabel) }
+            }
         }
     }
 }

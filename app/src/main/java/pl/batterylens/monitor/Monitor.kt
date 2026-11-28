@@ -17,7 +17,7 @@ import kotlin.math.abs
 fun Sample.summary()=listOfNotNull(level?.let{"$it%"},ma?.let{"%.0f mA".format(it)},mw?.let{"%.2f W".format(it/1000)}).joinToString(" · ")
 fun Context.openApp()=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 private fun Context.notice(channel:String,title:String,body:String)=Notification.Builder(this,channel)
-    .setSmallIcon(android.R.drawable.ic_lock_idle_charging).setContentTitle(title).setContentText(body)
+    .setSmallIcon(pl.batterylens.R.drawable.ic_bolt).setContentTitle(title).setContentText(body)
     .setStyle(Notification.BigTextStyle().bigText(body)).setContentIntent(openApp()).setOnlyAlertOnce(true).build()
 private fun Context.channels():NotificationManager = getSystemService(NotificationManager::class.java).apply {
     createNotificationChannel(NotificationChannel("monitor",getString(pl.batterylens.R.string.monitor_channel),NotificationManager.IMPORTANCE_LOW))

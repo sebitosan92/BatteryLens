@@ -76,4 +76,102 @@
   <string name="update_retry">Spróbuj ponownie</string>
   <string name="update_open_page">Otwórz stronę wydań</string>
   <string name="update_privacy">Sieć służy tylko do pobrania aktualizacji z GitHub Releases. Aplikacja nie wysyła żadnych danych.</string>
+
+  <!-- Nawigacja -->
+  <string name="nav_home">Pulpit</string>
+  <string name="nav_analysis">Analiza</string>
+  <string name="nav_apps">Aplikacje</string>
+  <string name="nav_optimize">Optymalizacja</string>
+  <string name="nav_more">Więcej</string>
+  <string name="nav_profiles">Profile</string>
+  <string name="more_access">Dostęp i aktualizacje</string>
+  <string name="more_access_body">Uprawnienia, Shizuku, wyjątek baterii, wersja aplikacji</string>
+  <string name="more_journal">Dziennik zmian</string>
+  <string name="more_journal_body">Wykonane zmiany i ich cofanie</string>
+  <string name="more_hardware">Bateria i sprzęt</string>
+  <string name="more_hardware_body">Szczegóły ogniwa, radia, ekran, diagnostyka</string>
+  <string name="back">Wstecz</string>
+
+  <!-- Pulpit -->
+  <string name="home_profile">Profil: %1$s</string>
+  <string name="home_charging">Ładowanie</string>
+  <string name="home_discharging">Rozładowanie</string>
+  <string name="home_full_in">%1$s do pełna</string>
+  <string name="home_left">Ok. %1$s pracy</string>
+  <string name="home_left_now">Ok. %1$s przy obecnym poborze</string>
+  <string name="home_no_estimate">Szacunek pojawi się po kalibracji prądu</string>
+  <string name="home_power">Moc</string>
+  <string name="home_current">Prąd</string>
+  <string name="home_temp">Temperatura</string>
+  <string name="home_voltage">Napięcie</string>
+  <string name="home_temp_ok">W normie</string>
+  <string name="home_temp_warm">Podwyższona</string>
+  <string name="home_temp_hot">Wysoka</string>
+  <string name="home_calibrating">kalibracja</string>
+  <string name="home_suggestions">Sugestie</string>
+  <string name="home_all_good">Wszystko w porządku. Brak pilnych zaleceń.</string>
+  <string name="home_top_apps">Największe zużycie od naładowania</string>
+  <string name="home_optimize">Optymalizuj</string>
+  <string name="home_optimize_shizuku">Połącz Shizuku, aby optymalizować</string>
+  <string name="chip_monitor_on">Monitor</string>
+  <string name="chip_monitor_off">Monitor wyłączony</string>
+  <string name="chip_monitor_paused">Monitor wstrzymany</string>
+  <string name="chip_shizuku_on">Shizuku</string>
+  <string name="chip_shizuku_off">Bez Shizuku</string>
+  <string name="chip_exempt_on">Bez ograniczeń</string>
+  <string name="chip_exempt_off">Usypiana</string>
+
+  <!-- Optymalizacja: podgląd -->
+  <string name="opt_title">Podgląd optymalizacji</string>
+  <string name="opt_subtitle">Profil %1$s. Każdą zmianę można cofnąć.</string>
+  <string name="opt_empty">Ustawienia są już zgodne z profilem. Nie ma nic do zmiany.</string>
+  <string name="opt_apply">Zastosuj</string>
+  <string name="opt_cancel">Anuluj</string>
+  <string name="opt_rate">Odświeżanie ekranu → %1$s Hz</string>
+  <string name="opt_timeout">Wygaszanie ekranu → %1$s s</string>
+  <string name="opt_aod">Always On Display → wyłączony</string>
+  <string name="opt_setting">Ustawienie %1$s → %2$s</string>
+  <string name="opt_restrict">Ogranicz działanie w tle: %1$s</string>
+  <plurals name="opt_done">
+    <item quantity="one">Zastosowano %d zmianę</item>
+    <item quantity="few">Zastosowano %d zmiany</item>
+    <item quantity="many">Zastosowano %d zmian</item>
+    <item quantity="other">Zastosowano %d zmiany</item>
+  </plurals>
+  <string name="opt_undo">Cofnij</string>
+  <string name="opt_undone">Przywrócono poprzednie ustawienia</string>
+  <plurals name="opt_changes">
+    <item quantity="one">%d zmiana</item>
+    <item quantity="few">%d zmiany</item>
+    <item quantity="many">%d zmian</item>
+    <item quantity="other">%d zmiany</item>
+  </plurals>
+
+  <!-- Sugestie -->
+  <string name="sug_hot_title">Telefon jest gorący</string>
+  <string name="sug_hot_body">%1$.1f °C. Ogranicz gry i ładowanie, zdejmij etui.</string>
+  <string name="sug_low_title">Niski poziom baterii</string>
+  <string name="sug_low_body">Zostało %1$d%%. Włącz oszczędzanie energii.</string>
+  <string name="sug_monitor_off_title">Monitor jest wyłączony</string>
+  <string name="sug_monitor_off_body">Bez niego nie powstaje historia ani raporty.</string>
+  <string name="sug_monitor_stale_title">Monitor nie zbiera pomiarów</string>
+  <string name="sug_monitor_stale_body">Ostatnia próbka jest sprzed ponad 5 min.</string>
+  <string name="sug_exempt_title">System może usypiać monitor</string>
+  <string name="sug_exempt_body">Ustaw BatteryLens na Bez ograniczeń.</string>
+  <string name="sug_limit_title">Bateria naładowana</string>
+  <string name="sug_limit_body">%1$d%%. Odłącz ładowarkę, by oszczędzać ogniwo.</string>
+  <string name="sug_notify_title">Powiadomienia wyłączone</string>
+  <string name="sug_notify_body">Alerty o temperaturze i drenażu nie dotrą.</string>
+  <string name="sug_usage_title">Brak dostępu do danych o użyciu</string>
+  <string name="sug_usage_body">Historia nie pokaże aplikacji na pierwszym planie.</string>
+  <string name="sug_shizuku_title">Połącz Shizuku</string>
+  <string name="sug_shizuku_body">Odblokuje zużycie aplikacji i optymalizację.</string>
+  <string name="sug_update_title">Dostępna aktualizacja</string>
+  <string name="sug_update_body">Wersja %1$s jest gotowa do instalacji.</string>
+  <string name="sug_action_saver">Włącz</string>
+  <string name="sug_action_start">Włącz</string>
+  <string name="sug_action_restart">Uruchom</string>
+  <string name="sug_action_fix">Napraw</string>
+  <string name="sug_action_connect">Połącz</string>
+  <string name="sug_action_update">Aktualizuj</string>
 </resources>

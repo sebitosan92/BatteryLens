@@ -19,8 +19,8 @@ android {
         applicationId = "pl.batterylens"
         minSdk = 34
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         // Repozytorium, z którego aplikacja pobiera aktualizacje (GitHub Releases).
         buildConfigField("String", "UPDATE_REPO", "\"sebitosan92/BatteryLens\"")
     }
@@ -59,6 +59,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.core.ktx)
+    implementation(libs.navigation.compose)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)

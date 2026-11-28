@@ -25,6 +25,11 @@ import pl.batterylens.domain.*
 import pl.batterylens.monitor.*
 import pl.batterylens.privileged.grantNames
 import rikka.shizuku.Shizuku
+import androidx.activity.enableEdgeToEdge
+import androidx.navigation.compose.*
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import pl.batterylens.ui.screens.*
+import pl.batterylens.ui.theme.BatteryLensTheme
 
 class MainActivity:ComponentActivity(){
     private val vm:LensModel by viewModels()
@@ -46,29 +51,52 @@ class MainActivity:ComponentActivity(){
     override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
         if(savedInstanceState==null) vm.updates.checkDaily()
         Shizuku.addRequestPermissionResultListener(permission);Shizuku.addBinderReceivedListenerSticky(binder);Shizuku.addBinderDeadListener(death)
+        enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme=if(isSystemInDarkTheme()) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)) {
-                val pages=listOf("Pomiary","Historia","Aplikacje","Reguły","Dziennik","Dostęp")
-                var page by rememberSaveable { mutableStateOf(if(getPreferences(0).getBoolean("welcome",false)) pages.first() else pages.last()) }
+            BatteryLensTheme {
+                val nav=rememberNavController()
                 val full=remember(tick){lens.bridge.available}
                 val msg by vm.message.collectAsState()
                 val snack=remember { SnackbarHostState() }
+                val scope=rememberCoroutineScope()
                 LaunchedEffect(msg){ if(msg.isNotBlank()){snack.showSnackbar(msg);vm.message.value=""} }
-                Scaffold(snackbarHost={SnackbarHost(snack)}) { inset ->
-                    Column(Modifier.fillMaxSize().padding(inset).padding(horizontal=16.dp)) {
-                        Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_batterylens),style=MaterialTheme.typography.headlineMedium,modifier=Modifier.padding(top=12.dp))
-                        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-                            pages.forEach { FilterChip(page==it,{page=it},{Text(it)}) }
-                        }
-                        androidx.activity.compose.BackHandler(enabled=page!=pages.first() && page!=pages.last()){page=pages.first()}
-                        key(page){ when(page){
-                            "Pomiary" -> Dashboard(vm,this@MainActivity)
-                            "Historia" -> History(vm)
-                            "Aplikacje" -> Apps(vm,this@MainActivity,full)
-                            "Reguły" -> Rules(vm,full)
-                            "Dziennik" -> Journal(vm,full)
-                            else -> Setup(full){getPreferences(0).edit().putBoolean("welcome",true).apply();page=pages.first()}
+                // Snackbar z „Cofnij” po zmianach systemowych: przywraca wpisy dziennika w odwrotnej kolejności.
+                val showUndo:(String,List<Long>)->Unit={ text,ids -> scope.launch {
+                    val r=snack.showSnackbar(text,actionLabel=if(ids.isEmpty()) null else getString(R.string.opt_undo),duration=SnackbarDuration.Long)
+                    if(r==SnackbarResult.ActionPerformed) vm.task {
+                        vm.dao.byIds(ids).forEach { vm.controls.undo(it) }
+                        vm.message.value=getString(R.string.opt_undone)
+                    }
+                } }
+                val go:(String)->Unit={ route -> nav.navigate(route){ launchSingleTop=true } }
+                // Konfiguracja dostępu pokazuje się sama tylko przy pierwszym uruchomieniu.
+                LaunchedEffect(Unit){ if(!getPreferences(0).getBoolean("welcome",false)){ getPreferences(0).edit().putBoolean("welcome",true).apply(); go("more/access") } }
+                val entry by nav.currentBackStackEntryAsState()
+                Scaffold(
+                    snackbarHost={SnackbarHost(snack)},
+                    containerColor=MaterialTheme.colorScheme.background,
+                    bottomBar={ LensNavBar(entry?.destination?.route){ route ->
+                        // Pulpit (cel startowy) zawsze wraca do czystego ekranu; pozostałe zakładki zachowują swój stan.
+                        if(route=="home") nav.popBackStack("home",inclusive=false)
+                        else nav.navigate(route){ popUpTo(nav.graph.findStartDestination().id){saveState=true}; launchSingleTop=true; restoreState=true }
+                    } },
+                ) { inset ->
+                    NavHost(nav,startDestination="home"){
+                        composable("home"){ HomeScreen(vm,full,tick,HomeActions(
+                            startMonitor={ startForegroundService(Intent(this@MainActivity,Monitor::class.java)); tick++ },
+                            openAccess={ go("more/access") },
+                            openBatterySaver={ open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) },
+                            showUndo=showUndo),inset) }
+                        composable("analysis"){ Section(R.string.nav_analysis,inset){ History(vm) } }
+                        composable("apps"){ Section(R.string.nav_apps,inset){ Apps(vm,this@MainActivity,full) } }
+                        composable("optimize"){ Section(R.string.nav_optimize,inset){ Rules(vm,full) } }
+                        composable("more"){ MoreScreen(inset,go) }
+                        composable("more/access"){ Section(R.string.more_access,inset,back={nav.popBackStack()}){
+                            Setup(full){ getPreferences(0).edit().putBoolean("welcome",true).apply()
+                                nav.navigate("home"){ popUpTo(nav.graph.findStartDestination().id){inclusive=false}; launchSingleTop=true } }
                         } }
+                        composable("more/journal"){ Section(R.string.more_journal,inset,back={nav.popBackStack()}){ Journal(vm,full) } }
+                        composable("more/hardware"){ Section(R.string.more_hardware,inset,back={nav.popBackStack()}){ Dashboard(vm,this@MainActivity) } }
                     }
                 }
             }

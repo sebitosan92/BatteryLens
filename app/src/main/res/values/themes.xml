@@ -1,0 +1,8 @@
+<resources>
+    <!-- Okno przed pierwsz¹ klatk¹ Compose: kolor t³a zgodny z motywem, bez bia³ego b³ysku. -->
+    <style name="Theme.BatteryLens" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_light</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
