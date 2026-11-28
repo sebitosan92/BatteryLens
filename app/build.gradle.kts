@@ -1,9 +1,15 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
+/** Klucz wydań trzymany poza repozytorium: ~/.batterylens/keystore.properties (zob. README). */
+val releaseKeys = File(System.getProperty("user.home"), ".batterylens/keystore.properties")
+    .takeIf { it.isFile }?.let { f -> Properties().apply { f.inputStream().use(::load) } to f.parentFile }
+
 android {
     namespace = "pl.batterylens"
     compileSdk = 37
@@ -13,8 +19,27 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "1.1.0"
+        // Repozytorium, z którego aplikacja pobiera aktualizacje (GitHub Releases).
+        buildConfigField("String", "UPDATE_REPO", "\"sebitosan92/BatteryLens\"")
     }
-    buildFeatures { compose = true; aidl = true }
+    signingConfigs {
+        releaseKeys?.let { (p, dir) ->
+            create("release") {
+                storeFile = File(dir, p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // R8 wyłączony do czasu przygotowania reguł dla Shizuku/Room/Hilt.
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+    buildFeatures { compose = true; aidl = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -41,4 +66,5 @@ dependencies {
     implementation(libs.shizuku.provider)
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    testImplementation(libs.json)
 }

@@ -64,4 +64,16 @@
   <string name="battery_exempt_shizuku">Ustaw Bez ograniczeń przez Shizuku</string>
   <string name="battery_exempt_done">Dodano BatteryLens do wyjątków optymalizacji</string>
   <string name="app_battery_options">Otwórz informacje o BatteryLens</string>
+  <string name="update_title">Aktualizacje</string>
+  <string name="update_current">Zainstalowana wersja %1$s</string>
+  <string name="update_check">Sprawdź aktualizacje</string>
+  <string name="update_up_to_date">Masz najnowszą wersję.</string>
+  <string name="update_available">Dostępna wersja %1$s</string>
+  <string name="update_install">Pobierz i zainstaluj</string>
+  <string name="update_allow_install">Zezwól na instalowanie aktualizacji</string>
+  <string name="update_downloading">Pobieranie wersji %1$s…</string>
+  <string name="update_installing">Potwierdź instalację w oknie systemu. Dane i ustawienia zostaną zachowane.</string>
+  <string name="update_retry">Spróbuj ponownie</string>
+  <string name="update_open_page">Otwórz stronę wydań</string>
+  <string name="update_privacy">Sieć służy tylko do pobrania aktualizacji z GitHub Releases. Aplikacja nie wysyła żadnych danych.</string>
 </resources>

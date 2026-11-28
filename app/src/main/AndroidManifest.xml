@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
-    <!-- Wykluczenie uprawnienia także z manifestów zależności. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove"/>
+    <!-- Sieć służy WYŁĄCZNIE do aktualizacji z GitHub Releases (api.github.com / github.com). Brak telemetrii. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Instalacja pobranej aktualizacji przez PackageInstaller (system i tak pyta użytkownika). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <!-- Opcjonalne odczyty technologii modemu i stanu adaptera Bluetooth. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -30,6 +32,7 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-started local battery current and temperature recorder"/>
         </service>
         <service android:name=".monitor.LensTile" android:exported="true" android:icon="@android:drawable/ic_lock_idle_charging" android:label="@string/app_name" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"><intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter></service>
+        <receiver android:name=".update.InstallReceiver" android:exported="false"/>
         <receiver android:name=".monitor.LensWidgetReceiver" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver>
     </application>
 </manifest>

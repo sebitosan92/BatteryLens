@@ -23,6 +23,10 @@ class LensModel(val app:Application):AndroidViewModel(app) {
     val checkin=MutableStateFlow(Checkin(emptyMap(),null,emptyList()))
     val message=MutableStateFlow("")
     val loading=MutableStateFlow(false)
+    val updates=UpdateController(this)
+    init {
+        viewModelScope.launch { pl.batterylens.update.UpdateEvents.failure.collect { updates.state.value=UpdateState.Error(it) } }
+    }
     private var loadedWithShizuku:Boolean?=null
     /** Ładuje listę tylko raz (lub po zmianie dostępu do Shizuku), a nie przy każdym wejściu na zakładkę. */
     fun ensureApps(full:Boolean){ if(loadedWithShizuku!=full) refresh() }

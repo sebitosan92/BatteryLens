@@ -18,6 +18,7 @@ profileinstaller = "1.4.1"
 shizuku = "13.1.5"
 junit = "4.13.2"
 coroutines = "1.11.0"
+json = "20260814"
 
 [libraries]
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
@@ -43,6 +44,7 @@ profileinstaller = { module = "androidx.profileinstaller:profileinstaller", vers
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
 junit = { module = "junit:junit", version.ref = "junit" }
+json = { module = "org.json:json", version.ref = "json" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 
 [plugins]

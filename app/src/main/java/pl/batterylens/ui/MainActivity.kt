@@ -44,6 +44,7 @@ class MainActivity:ComponentActivity(){
         open(*(links+Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)+Intent(Settings.ACTION_SETTINGS)).toTypedArray())
     }
     override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
+        if(savedInstanceState==null) vm.updates.checkDaily()
         Shizuku.addRequestPermissionResultListener(permission);Shizuku.addBinderReceivedListenerSticky(binder);Shizuku.addBinderDeadListener(death)
         setContent {
             MaterialTheme(colorScheme=if(isSystemInDarkTheme()) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)) {
@@ -78,6 +79,7 @@ class MainActivity:ComponentActivity(){
         val samsung=remember { oneUi(this) }
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Title(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_konfiguracja_dostepu))
+            UpdateSection(vm.updates)
             Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_podstawowy_pomiary_baterii_i_temperatury_sa_dostepne_od_razu))
             Text("Rozszerzony · statystyki użycia: "+if(usageAccess(this@MainActivity)) "dostępne" else "wyłączone")
             Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_dostep_do_danych_o_uzyciu)){open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))}
