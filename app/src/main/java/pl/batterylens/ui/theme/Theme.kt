@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
  */
 @Composable
 fun BatteryLensTheme(
-    palette: Palette = Palette.Graphite,
+    palette: Palette = Palette.Midnight,
     dark: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
