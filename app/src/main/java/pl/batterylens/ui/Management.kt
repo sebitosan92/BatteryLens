@@ -15,58 +15,6 @@ import pl.batterylens.domain.*
 import pl.batterylens.privileged.buckets
 import kotlinx.coroutines.*
 
-@Composable fun Apps(vm:LensModel,a:MainActivity,full:Boolean){
-    val apps by vm.apps.collectAsState();val stats by vm.checkin.collectAsState()
-    var query by remember {mutableStateOf("")};var filter by remember {mutableStateOf("Wszystkie")}
-    var selected by remember {mutableStateOf<String?>(null)};var action by remember {mutableStateOf<Action?>(null)}
-    LaunchedEffect(full){vm.ensureApps(full)}
-    val loading by vm.loading.collectAsState()
-    val row=apps.firstOrNull {it.pkg==selected}
-    if(row!=null){
-        androidx.activity.compose.BackHandler{selected=null}
-        Column(Modifier.verticalScroll(rememberScrollState())){
-            Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_wroc_do_listy)){selected=null};Title(row.label);Text(row.pkg)
-            vm.controls.catalog[row.pkg]?.let {Text(it)}
-            if(row.shared) Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_statystyki_wspolnego_uid_obejmuja_rowniez_inne_pakiety))
-            row.drain?.details?.forEach { Text(it) }
-            Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_ustawienia_aplikacji)){a.open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+row.pkg)))}
-            Btn(if(vm.controls.personal(row.pkg)) "Usuń moją ochronę" else "Chroń tę aplikację"){
-                vm.controls.protect(row.pkg,!vm.controls.personal(row.pkg));vm.refresh()
-            }
-            if(row.protected) Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_pakiet_chroniony)) else {
-                Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_zatrzymaj_procesy),full){action=Action("Zatrzymanie",row.pkg,"stop")}
-                Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_ogranicz_tlo),full){action=Action("Ograniczenie",row.pkg,"ignore")}
-                buckets.forEach { Btn("Kubełek · $it",full){action=Action("Kubełek",row.pkg,it)} }
-                Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_wylacz_pakiet),full){action=Action("Pakiet",row.pkg,"disable-user")}
-                Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_wlacz_pakiet),full){action=Action("Pakiet",row.pkg,"enable")}
-                if(row.rare && remember { oneUi(a) }) Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_dodaj_do_glebokiego_uspienia_w_device_care)){a.care(1)}
-            }
-        }
-        action?.let { act->Confirm("Zastosować zmianę?", "${act.kind} · ${row.pkg} → ${act.value}"+
-            (if(row.system) "\nTo pakiet systemowy. Powiązane funkcje mogą przestać działać." else "")+
-            (if(act.kind=="Zatrzymanie") "\nPonowne otwarcie aplikacji wznowi jej działanie. Stan procesów zostanie utracony." else ""),
-            {action=null},{action=null;vm.task {vm.controls.apply(act);vm.message.value="Wykonano";vm.refresh()}}) }
-        return
-    }
-    Column {
-        Title(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_zuzycie_aplikacji))
-        Text(if(full) "Szacunki systemowe od naładowania · według UID" else "Szacunki energii wymagają połączenia z Shizuku.")
-        stats.awakePercent?.let {Text("Czas czuwania CPU przy wygaszonym ekranie · "+num(it,"%"))}
-        OutlinedTextField(query,{query=it},label={Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_szukaj_aplikacji))},singleLine=true)
-        Row(Modifier.horizontalScroll(rememberScrollState())){listOf("Wszystkie","Systemowe","Użytkownika","W tle").forEach { FilterChip(filter==it,{filter=it},{Text(it)}) }}
-        Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_odswiez_dane),!loading){vm.refresh()}
-        if(loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-        LazyColumn {
-            items(apps.filter { (it.pkg.contains(query,true)||it.label.contains(query,true)) && when(filter){
-                "Systemowe"->it.system;"Użytkownika"->!it.system;"W tle"->it.rare;else->true
-            } },key={it.pkg}) { r->
-                ListItem(headlineContent={Text(r.label)},supportingContent={Text(r.pkg)},trailingContent={Text(num(r.drain?.mah,"mAh"))},
-                    modifier=Modifier.clickable {selected=r.pkg})
-            }
-            items(stats.hardware){Text(it)}
-        }
-    }
-}
 @Composable fun Confirm(title:String,body:String,cancel:()->Unit,ok:()->Unit){
     AlertDialog(onDismissRequest=cancel,title={Text(title)},text={Text(body,Modifier.verticalScroll(rememberScrollState()))},
         confirmButton={TextButton(ok){Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_potwierdz))}},dismissButton={TextButton(cancel){Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_anuluj))}})

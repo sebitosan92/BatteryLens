@@ -43,4 +43,6 @@ object Size {
     val ring = 220.dp
     val ringStroke = 18.dp
     val bar = 6.dp
+    /** Maksymalna szerokość wartości w wierszu informacji, aby etykieta nie była ściskana. */
+    val valueMax = 150.dp
 }

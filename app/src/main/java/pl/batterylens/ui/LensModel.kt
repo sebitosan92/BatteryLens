@@ -12,7 +12,8 @@ import pl.batterylens.*
 import pl.batterylens.data.*
 import pl.batterylens.domain.*
 
-data class AppRow(val pkg:String,val label:String,val system:Boolean,val protected:Boolean,val drain:UidDrain?,val rare:Boolean,val shared:Boolean)
+data class AppRow(val pkg:String,val label:String,val system:Boolean,val protected:Boolean,val drain:UidDrain?,val rare:Boolean,val shared:Boolean,
+    val uid:Int=0,val enabled:Boolean=true,val sharedCount:Int=1)
 class LensModel(val app:Application):AndroidViewModel(app) {
     val dao=app.lens.db.ledger()
     val controls=Controls(app)
@@ -50,7 +51,7 @@ class LensModel(val app:Application):AndroidViewModel(app) {
             AppRow(pkg,info.loadLabel(pm).toString(),info.flags and ApplicationInfo.FLAG_SYSTEM!=0,
                 runCatching { controls.protected(pkg) }.getOrDefault(true),drain,
                 usage!=null && (usage[pkg]?.totalTimeInForeground ?: 0)<300000 && (drain?.mah ?: 0.0)>=10,
-                (shared[info.uid] ?: 0)>1)
+                (shared[info.uid] ?: 0)>1,info.uid,info.enabled,shared[info.uid] ?: 1)
         }.sortedWith(compareByDescending<AppRow>{it.drain?.mah ?: -1.0}.thenBy{it.label.lowercase()})
         loadedWithShizuku=full
     }
