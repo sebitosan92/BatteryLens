@@ -56,6 +56,12 @@
   <string name="ui_zapisz_profil">Zapisz profil</string>
   <string name="ui_podglad_optymalizacji">Podgląd optymalizacji</string>
   <string name="ui_dostepne_ustawienia_ekranu">Dostępne ustawienia ekranu</string>
-  <string name="samsung_sleep_help">Jeśli BatteryLens pojawia się na liście Nigdy nieusypiane po dotknięciu +, możesz ją dodać. Jeśli jej tam brakuje, otwórz informacje o aplikacji, wybierz Bateria i ustaw Bez ograniczeń, jeśli ta opcja jest dostępna. Możesz też od razu przejść do pomiarów.</string>
+  <string name="samsung_sleep_help">Na liście Nigdy nieusypiane dotknij + i dodaj BatteryLens. Możesz też w informacjach o aplikacji wybrać Bateria → Bez ograniczeń. To samo daje przycisk powyżej.</string>
+  <string name="samsung_sleep_exempt">One UI nie pokazuje na liście Nigdy nieusypiane aplikacji, które mają już tryb Bez ograniczeń. Takie aplikacje i tak nie są usypiane, więc BatteryLens nie trzeba tam dodawać.</string>
+  <string name="battery_exempt_ok">✓ Bez ograniczeń · system nie usypia BatteryLens ani nie wstrzymuje monitora w tle.</string>
+  <string name="battery_exempt_missing">Optymalizacja baterii jest włączona. System może wstrzymywać monitor w tle.</string>
+  <string name="battery_exempt_request">Zezwól na działanie w tle</string>
+  <string name="battery_exempt_shizuku">Ustaw Bez ograniczeń przez Shizuku</string>
+  <string name="battery_exempt_done">Dodano BatteryLens do wyjątków optymalizacji</string>
   <string name="app_battery_options">Otwórz informacje o BatteryLens</string>
 </resources>

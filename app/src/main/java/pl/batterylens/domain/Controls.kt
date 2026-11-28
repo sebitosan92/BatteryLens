@@ -25,17 +25,33 @@ class Controls(private val c:Context) {
     }
     fun personal(pkg:String)=prefs.getBoolean(pkg,false)
     fun protect(pkg:String,on:Boolean){ prefs.edit().putBoolean(pkg,on).apply() }
+    /** Czytelny błąd zamiast surowego NameNotFoundException, np. przy literówce w regułach. */
+    fun appInfo(pkg:String):ApplicationInfo = try { c.packageManager.getApplicationInfo(pkg,0) }
+        catch(e:PackageManager.NameNotFoundException){ throw IllegalArgumentException("Nie znaleziono pakietu „$pkg”.") }
     fun protected(pkg:String):Boolean {
-        val info=c.packageManager.getApplicationInfo(pkg,0)
+        val info=appInfo(pkg)
         if(c.packageManager.getPackagesForUid(info.uid).orEmpty().size>1) return true
         if(personal(pkg) || info.uid<10000 || pkg==c.packageName || pkg=="moe.shizuku.privileged.api" ||
             pkg in setOf("com.android.systemui","com.samsung.android.dialer","com.sec.android.app.launcher","com.google.android.gms") ||
             pkg.contains("knox",true) || (info.flags and ApplicationInfo.FLAG_SYSTEM!=0 && pkg !in catalog)) return true
+        return pkg in systemRoles()
+    }
+    /**
+     * Pakiety pełniące role systemowe (pulpit, telefon, SMS, klawiatury). Liczone raz na 30 s,
+     * bo wcześniej każde sprawdzenie pakietu robiło kilka wywołań IPC (setki na odświeżenie listy).
+     */
+    private fun systemRoles():Set<String> {
+        val cached=roles
+        if(cached!=null && System.currentTimeMillis()-cached.first<30000) return cached.second
         val home=android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
-        if(c.packageManager.resolveActivity(home,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName==pkg ||
-            c.getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage==pkg ||
-            android.provider.Telephony.Sms.getDefaultSmsPackage(c)==pkg) return true
-        return c.getSystemService(InputMethodManager::class.java).inputMethodList.any { it.packageName==pkg }
+        val set=buildSet {
+            c.packageManager.resolveActivity(home,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName?.let(::add)
+            runCatching { c.getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage }.getOrNull()?.let(::add)
+            runCatching { android.provider.Telephony.Sms.getDefaultSmsPackage(c) }.getOrNull()?.let(::add)
+            c.getSystemService(InputMethodManager::class.java).inputMethodList.forEach { add(it.packageName) }
+        }
+        roles=System.currentTimeMillis() to set
+        return set
     }
     private fun packageGuard(a:Action) {
         require(Process.myUserHandle()==android.os.UserHandle.getUserHandleForUid(0)) { "Obsługa pakietów wymaga profilu właściciela." }
@@ -62,7 +78,13 @@ class Controls(private val c:Context) {
         }
         "Kubełek" -> shell.run("am","get-standby-bucket","--user","0",a.target).also { require(it in listOf("5","10","20","30","40","45","50")) }
         "Pakiet" -> when(c.packageManager.getApplicationEnabledSetting(a.target)) {
-            0 -> "default-state"; 1 -> "enable"; 3 -> "disable-user"; else -> error("Nieobsługiwany stan pakietu")
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> "default-state"
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> "enable"
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> "disable-user"
+            // Stany ustawione poza BatteryLens: odczyt nie może się wywracać, cofnięcie do nich jest blokowane przez allowlistę.
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED -> "disable"
+            PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> "disable-until-used"
+            else -> error("Nieobsługiwany stan pakietu")
         }
         "Doze" -> when(shell.run("cmd","deviceidle","get","force").lowercase()) {
             "true","1" -> "force-idle"; "false","0" -> "unforce"; else -> error("Nieznany stan Doze")
@@ -109,6 +131,7 @@ class Controls(private val c:Context) {
     }
     companion object {
         private val lock=Mutex()
+        @Volatile private var roles:Pair<Long,Set<String>>?=null
         val packageActions=setOf("Zatrzymanie","Pakiet","Ograniczenie","Kubełek")
     }
 }

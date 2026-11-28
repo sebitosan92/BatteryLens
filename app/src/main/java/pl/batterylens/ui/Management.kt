@@ -22,6 +22,7 @@ import kotlinx.coroutines.*
     LaunchedEffect(full){vm.refresh()}
     val row=apps.firstOrNull {it.pkg==selected}
     if(row!=null){
+        androidx.activity.compose.BackHandler{selected=null}
         Column(Modifier.verticalScroll(rememberScrollState())){
             Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_wroc_do_listy)){selected=null};Title(row.label);Text(row.pkg)
             vm.controls.catalog[row.pkg]?.let {Text(it)}
@@ -37,7 +38,7 @@ import kotlinx.coroutines.*
                 buckets.forEach { Btn("Kubełek · $it",full){action=Action("Kubełek",row.pkg,it)} }
                 Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_wylacz_pakiet),full){action=Action("Pakiet",row.pkg,"disable-user")}
                 Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_wlacz_pakiet),full){action=Action("Pakiet",row.pkg,"enable")}
-                if(row.rare && oneUi(a)) Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_dodaj_do_glebokiego_uspienia_w_device_care)){a.care(1)}
+                if(row.rare && remember { oneUi(a) }) Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_dodaj_do_glebokiego_uspienia_w_device_care)){a.care(1)}
             }
         }
         action?.let { act->Confirm("Zastosować zmianę?", "${act.kind} · ${row.pkg} → ${act.value}"+
@@ -111,7 +112,7 @@ import kotlinx.coroutines.*
         Row { Checkbox(p.automatic,{p=p.copy(automatic=it)});Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_stosuj_reguly_automatycznie_podczas_monitorowania)) }
         Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_zapisz_profil)){val draft=p;val n=name;vm.task {
             draft.targets.split(',').map {it.trim()}.filter {it.isNotEmpty()}.forEach {
-                require(!vm.controls.protected(it) && vm.app.packageManager.getApplicationInfo(it,0).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM==0){"Do reguł wybierz niechroniony pakiet użytkownika"}
+                require(!vm.controls.protected(it) && vm.controls.appInfo(it).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM==0){"Do reguł wybierz niechroniony pakiet użytkownika"}
             }
             vm.profiles.save(n,draft);vm.message.value="Zapisano profil"
         }}

@@ -15,6 +15,8 @@ import kotlin.concurrent.thread
 private val services=setOf("power","deviceidle","alarm","jobscheduler","thermalservice")
 val grantNames=setOf("BATTERY_STATS","DUMP","WRITE_SECURE_SETTINGS")
 val buckets=listOf("active","frequent","rare","restricted")
+/** Pakiet tej aplikacji: jedyny, który shell może dodać do wyjątków optymalizacji baterii. */
+const val SELF="pl.batterylens"
 private val pkgPattern=Regex("[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+")
 private fun allowed(a:List<String>):Boolean {
 
@@ -26,12 +28,13 @@ private fun allowed(a:List<String>):Boolean {
             "put" -> a.size==5 && a[3] in displaySettings && a[4].matches(Regex("-?[0-9]{1,10}(\\.[0-9]{1,6})?"))
             else -> false
         }
-        "pm" -> (a.size==4 && a[1] in listOf("grant","revoke") && a[2]=="pl.batterylens" && a[3] in grantNames.map{"android.permission."+it}) ||
+        "pm" -> (a.size==4 && a[1] in listOf("grant","revoke") && a[2]==SELF && a[3] in grantNames.map{"android.permission."+it}) ||
             (a.size==5 && a[1] in listOf("disable-user","default-state","enable") && a.slice(2..3)==listOf("--user","0") && pkgPattern.matches(a[4]))
         "am" -> (a.size==5 && a[1]=="force-stop" && a.slice(2..3)==listOf("--user","0") && pkgPattern.matches(a[4])) ||
             (a.size in 5..6 && a.slice(2..3)==listOf("--user","0") && pkgPattern.matches(a[4]) &&
                 (a[1]=="get-standby-bucket" && a.size==5 || a[1]=="set-standby-bucket" && a.size==6 && (a[5] in buckets || a[5] in listOf("5","10","20","30","40","45","50"))))
-        "cmd" -> a in listOf(listOf("cmd","deviceidle","force-idle"),listOf("cmd","deviceidle","unforce"),listOf("cmd","deviceidle","get","force")) ||
+        "cmd" -> a in listOf(listOf("cmd","deviceidle","force-idle"),listOf("cmd","deviceidle","unforce"),listOf("cmd","deviceidle","get","force"),
+                listOf("cmd","deviceidle","whitelist","+$SELF")) ||
             (a.size in 7..8 && a[1]=="appops" && a.slice(3..4)==listOf("--user","0") && pkgPattern.matches(a[5]) && a[6]=="RUN_ANY_IN_BACKGROUND" &&
               (a[2]=="get" && a.size==7 || a[2]=="set" && a.size==8 && a[7] in listOf("allow","ignore","deny","default","foreground")))
         else -> false
@@ -73,17 +76,24 @@ object Unavailable : PrivilegedExecutor {
 class Bridge(private val c:Context):PrivilegedExecutor {
     val available get()=runCatching { Shizuku.pingBinder() && Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
     private val mutex=Mutex()
-    private var remote:IShell?=null
+    @Volatile private var remote:IShell?=null
+    private var connection:ServiceConnection?=null
     private val config=Shizuku.UserServiceArgs(ComponentName(c,ShellService::class.java)).daemon(false).processNameSuffix("diagnostyka").version(1)
     private suspend fun connect():IShell {
         remote?.takeIf { it.asBinder().isBinderAlive }?.let { return it }
+        // Poprzednie, martwe połączenie zwalniamy, zamiast tworzyć kolejne przy każdej próbie.
+        connection?.let { old -> runCatching { Shizuku.unbindUserService(config,old,true) } }
+        connection=null; remote=null
         val ready=CompletableDeferred<IShell>()
         val conn=object:ServiceConnection {
             override fun onServiceConnected(n:ComponentName,b:IBinder){ ready.complete(IShell.Stub.asInterface(b)) }
             override fun onServiceDisconnected(n:ComponentName){ remote=null }
         }
+        connection=conn
         Shizuku.bindUserService(config,conn)
-        return withTimeout(6000){ready.await()}.also { remote=it }
+        // withTimeout rzuca CancellationException, które wcześniej było po cichu połykane przez wywołujących.
+        return withTimeoutOrNull(6000){ready.await()}?.also { remote=it }
+            ?: error("Shizuku nie odpowiada. Otwórz Shizuku i sprawdź, czy usługa działa.")
     }
     override suspend fun run(vararg args:String):String=withContext(Dispatchers.IO) {
         mutex.withLock {

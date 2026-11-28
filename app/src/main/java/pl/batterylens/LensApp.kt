@@ -13,6 +13,8 @@ val Context.preferences by preferencesDataStore("ustawienia")
 class LensApp : Application() {
     @javax.inject.Inject lateinit var db:LensDb
     @javax.inject.Inject lateinit var bridge:Bridge
+    /** Jeden wspólny miernik dla UI i monitora, aby kalibracja prądu nie była prowadzona podwójnie. */
+    val meter by lazy { pl.batterylens.data.Meter(this) }
 }
 @dagger.Module
 @dagger.hilt.InstallIn(dagger.hilt.components.SingletonComponent::class)

@@ -16,7 +16,7 @@ class Meter(private val c: Context) {
     private var lastQuery = 0L
     private var foreground: String? = null
 
-    fun sample(): Sample {
+    @Synchronized fun sample(): Sample {
         val now = System.currentTimeMillis()
         val b = c.registerReceiver(null,IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         fun extra(key: String) = b?.takeIf { it.hasExtra(key) }?.getIntExtra(key,0)
@@ -77,8 +77,15 @@ class Meter(private val c: Context) {
 fun usageAccess(c: Context) = c.getSystemService(AppOpsManager::class.java)
     .unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,Process.myUid(),c.packageName)==AppOpsManager.MODE_ALLOWED
 
-fun oneUi(c: Context): Boolean = Build.MANUFACTURER.equals("samsung",true) && runCatching {
-    val p=ProcessBuilder("/system/bin/getprop","ro.build.version.oneui").start()
-    p.waitFor(1,java.util.concurrent.TimeUnit.SECONDS) && p.inputStream.bufferedReader().readText().trim().toInt()>0
-}.getOrDefault(false)
-
+/**
+ * Wykrywa One UI bez uruchamiania procesu `getprop` (wcześniej blokowało to główny wątek do 1 s).
+ * Wynik jest liczony raz na proces.
+ */
+fun oneUi(c: Context): Boolean = oneUiCache ?: detectOneUi(c).also { oneUiCache = it }
+@Volatile private var oneUiCache: Boolean? = null
+private fun detectOneUi(c: Context): Boolean {
+    if (!Build.MANUFACTURER.equals("samsung", true)) return false
+    val sem = runCatching { Build.VERSION::class.java.getField("SEM_PLATFORM_INT").getInt(null) }.getOrNull()
+    if (sem != null) return sem > 0
+    return c.packageManager.hasSystemFeature("com.samsung.feature.samsung_experience_mobile")
+}

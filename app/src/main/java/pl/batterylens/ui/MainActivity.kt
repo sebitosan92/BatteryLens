@@ -59,6 +59,7 @@ class MainActivity:ComponentActivity(){
                         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
                             pages.forEach { FilterChip(page==it,{page=it},{Text(it)}) }
                         }
+                        androidx.activity.compose.BackHandler(enabled=page!=pages.first() && page!=pages.last()){page=pages.first()}
                         key(page){ when(page){
                             "Pomiary" -> Dashboard(vm,this@MainActivity)
                             "Historia" -> History(vm)
@@ -81,11 +82,20 @@ class MainActivity:ComponentActivity(){
             Text("Rozszerzony · statystyki użycia: "+if(usageAccess(this@MainActivity)) "dostępne" else "wyłączone")
             Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_dostep_do_danych_o_uzyciu)){open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))}
             Btn("Powiadomienia · "+if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)"włączone" else "udziel dostępu"){notify.launch(Manifest.permission.POST_NOTIFICATIONS)}
-            Text("Wyjątek optymalizacji: "+if(getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) "aktywny" else "wyłączony")
-            Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_optymalizacja_baterii)){open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))}
+            val exempt=remember(tick){getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)}
+            if(exempt) Text(getString(R.string.battery_exempt_ok)) else {
+                Text(getString(R.string.battery_exempt_missing))
+                Btn(getString(R.string.battery_exempt_request)){
+                    open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,android.net.Uri.fromParts("package",packageName,null)),
+                        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+                if(full) Btn(getString(R.string.battery_exempt_shizuku)){
+                    vm.task { lens.bridge.run("cmd","deviceidle","whitelist","+"+packageName);runOnUiThread {tick++};vm.message.value=getString(R.string.battery_exempt_done) }
+                }
+            }
             if(samsung) {
-                Text(getString(R.string.samsung_sleep_help))
-                Btn(getString(R.string.app_battery_options)) {
+                Text(getString(if(exempt) R.string.samsung_sleep_exempt else R.string.samsung_sleep_help))
+                if(!exempt) Btn(getString(R.string.app_battery_options)) {
                     open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null)))
                 }
                 listOf("Uśpione","W głębokim uśpieniu","Nigdy nieusypiane").forEachIndexed { i,label->Btn(label){care(i)} }
@@ -114,7 +124,7 @@ fun num(n:Number?,unit:String)=n?.let { "%.1f %s".format(it.toDouble(),unit) } ?
 @Composable fun Dashboard(vm:LensModel,a:MainActivity){
     val saved by vm.latest.collectAsState(null)
     var live by remember { mutableStateOf<Sample?>(null) }
-    LaunchedEffect(Unit){val meter=Meter(a);while(true){live=withContext(Dispatchers.IO){meter.sample()};delay(10000)}}
+    LaunchedEffect(Unit){val meter=a.lens.meter;while(true){live=withContext(Dispatchers.IO){meter.sample()};delay(10000)}}
     val v=live ?: saved
     Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
         Title(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_bateria_teraz))
@@ -129,7 +139,11 @@ fun num(n:Number?,unit:String)=n?.let { "%.1f %s".format(it.toDouble(),unit) } ?
         if(v?.ma==null) Text(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_kalibracja_pradu_wymaga_zmiany_licznika_ladunku_pozostaw_monit))
         Text("Doze · ${v?.idle}     Oszczędzanie · ${v?.saver}     Stan termiczny · ${v?.thermal ?: "—"}")
         Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_wlacz_monitor_w_tle)){a.startForegroundService(Intent(a,Monitor::class.java))}
-        Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_zatrzymaj_monitor)){a.getSharedPreferences("monitor",0).edit().putBoolean("enabled",false).apply();a.stopService(Intent(a,Monitor::class.java))}
+        Btn(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_zatrzymaj_monitor)){
+            val meta=a.getSharedPreferences("monitor",0)
+            meta.edit().putBoolean("enabled",false).apply();a.stopService(Intent(a,Monitor::class.java))
+            if(meta.getBoolean("forcedIdle",false)) vm.task { vm.controls.apply(Action("Doze","urządzenie","unforce"));meta.edit().putBoolean("forcedIdle",false).apply() }
+        }
         Text("Ostatni zapis · "+(saved?.let { java.util.Date(it.time).toString() } ?: "brak"))
         Title(androidx.compose.ui.res.stringResource(pl.batterylens.R.string.ui_sprzet))
         Text("Tryb ekranu · "+num(a.display?.mode?.refreshRate,"Hz")+"     Jasność · "+Settings.System.getInt(a.contentResolver,Settings.System.SCREEN_BRIGHTNESS,-1))

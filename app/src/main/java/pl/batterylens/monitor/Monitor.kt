@@ -35,7 +35,7 @@ class Monitor:Service() {
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("monitor",ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<Watchdog>(15,TimeUnit.MINUTES).build())
         if(running?.isActive!=true) running=scope.launch {
-            val meter=Meter(this@Monitor); val profiles=Profiles(this@Monitor); val controls=Controls(this@Monitor)
+            val meter=lens.meter; val profiles=Profiles(this@Monitor); val controls=Controls(this@Monitor)
             val dao=lens.db.ledger()
             var off:Sample?=null; var lastMaintenance=0L
             var triggers=emptySet<String>()
@@ -77,6 +77,12 @@ class Monitor:Service() {
                         }
                         manager.notify(flag.hashCode(),notice("alerts",flag,body))
                     }
+                    // Doze wymuszony przez monitor zdejmujemy po włączeniu ekranu lub podłączeniu ładowarki.
+                    if((v.screen || v.charging) && meta.getBoolean("forcedIdle",false) && lens.bridge.available) {
+                        runCatching { controls.apply(Action("Doze","urządzenie","unforce")) }
+                            .onSuccess { meta.edit().putBoolean("forcedIdle",false).apply() }
+                            .onFailure { manager.notify(3,notice("alerts","Nie zdjęto wymuszonego Doze",it.message.orEmpty())) }
+                    }
                     if(base.automatic && lens.bridge.available) {
                         val actions=mutableListOf<Action>()
                         if(changes.any { it in setOf("Niski poziom","Noc") }) actions+=profiles.plan(controls,p)
@@ -84,7 +90,9 @@ class Monitor:Service() {
                             p.targets.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { actions+=Action("Zatrzymanie",it,"stop") }
                             actions+=Action("Doze","urządzenie","force-idle")
                         }
-                        for(a in actions) runCatching { controls.apply(a) }.onFailure {
+                        for(a in actions) runCatching { controls.apply(a) }.onSuccess {
+                            if(a.kind=="Doze" && a.value=="force-idle") meta.edit().putBoolean("forcedIdle",true).apply()
+                        }.onFailure {
                             manager.notify(3,notice("alerts","Reguła pominięta",it.message.orEmpty()))
                         }
                     }
