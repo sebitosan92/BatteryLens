@@ -1,0 +1,7 @@
+[
+ {"pkg":"com.samsung.android.app.spage","name":"Samsung Free","detail":"Panel treści po lewej stronie pulpitu. Wyłączenie usuwa panel."},
+ {"pkg":"com.samsung.android.bixby.agent","name":"Bixby Voice","detail":"Sterowanie głosem. Wyłączenie może przerwać skróty i procedury głosowe."},
+ {"pkg":"com.samsung.android.arzone","name":"AR Zone","detail":"Efekty rozszerzonej rzeczywistości. Powiązane tryby aparatu mogą zniknąć."},
+ {"pkg":"com.facebook.appmanager","name":"Meta App Manager","detail":"Obsługa aktualizacji preinstalowanych aplikacji Meta."},
+ {"pkg":"com.google.android.videos","name":"Google TV","detail":"Filmy i biblioteka Google TV. Wyłączenie blokuje odtwarzanie przez tę aplikację."}
+]

@@ -1,0 +1,64 @@
+package pl.batterylens.ui
+
+import android.app.Application
+import android.app.usage.UsageStatsManager
+import android.content.pm.*
+import android.net.Uri
+import androidx.lifecycle.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import org.json.JSONObject
+import pl.batterylens.*
+import pl.batterylens.data.*
+import pl.batterylens.domain.*
+
+data class AppRow(val pkg:String,val label:String,val system:Boolean,val protected:Boolean,val drain:UidDrain?,val rare:Boolean,val shared:Boolean)
+class LensModel(val app:Application):AndroidViewModel(app) {
+    val dao=app.lens.db.ledger()
+    val controls=Controls(app)
+    val profiles=Profiles(app)
+    val latest=dao.latest()
+    val changes=dao.changes()
+    val apps=MutableStateFlow<List<AppRow>>(emptyList())
+    val checkin=MutableStateFlow(Checkin(emptyMap(),null,emptyList()))
+    val message=MutableStateFlow("")
+    fun task(block:suspend ()->Unit){ viewModelScope.launch(Dispatchers.IO) {
+        try { block() } catch(e:CancellationException){throw e} catch(e:Exception){ message.value=e.localizedMessage ?: "Operacja nie powiodła się" }
+    } }
+    fun refresh()=task {
+        val pm=app.packageManager
+        val stats=if(app.lens.bridge.available) runCatching { parseCheckin(app.lens.bridge.run("dumpsys","batterystats","--checkin")) }
+            .onFailure { message.value=it.message.orEmpty() }.getOrNull() else null
+        checkin.value=stats ?: Checkin(emptyMap(),null,emptyList())
+        val installed=pm.getInstalledApplications(PackageManager.MATCH_DISABLED_COMPONENTS)
+        val shared=installed.groupingBy { it.uid }.eachCount()
+        val end=System.currentTimeMillis()
+        val usage=if(usageAccess(app)) app.getSystemService(UsageStatsManager::class.java)
+            .queryAndAggregateUsageStats(stats?.epoch?.takeIf { it in 1 until end } ?: (end-86400000),end) else null
+        apps.value=installed.map { info ->
+            val pkg=info.packageName; val drain=stats?.apps?.get(info.uid)
+            AppRow(pkg,info.loadLabel(pm).toString(),info.flags and ApplicationInfo.FLAG_SYSTEM!=0,
+                runCatching { controls.protected(pkg) }.getOrDefault(true),drain,
+                usage!=null && (usage[pkg]?.totalTimeInForeground ?: 0)<300000 && (drain?.mah ?: 0.0)>=10,
+                (shared[info.uid] ?: 0)>1)
+        }.sortedWith(compareByDescending<AppRow>{it.drain?.mah ?: -1.0}.thenBy{it.label.lowercase()})
+    }
+    fun export(uri:Uri,json:Boolean)=task {
+        val samples=dao.history(System.currentTimeMillis()-30L*86400000)
+        val names=listOf("epochMs","percent","mA","averageMA","mV","mW","celsius","chargeUAh","cycles","charging","screen","doze","thermal","saver","foreground")
+        requireNotNull(app.contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use { w ->
+            w.write(if(json) "[" else names.joinToString(",")+"\n")
+            samples.forEachIndexed { index,v ->
+                val values=listOf(v.time,v.level,v.ma,v.average,v.mv,v.mw,v.temp,v.charge,v.cycles,v.charging,v.screen,v.idle,v.thermal,v.saver,v.foreground)
+                if(json) {
+                    if(index>0) w.write(",")
+                    w.write(JSONObject().apply { names.zip(values).forEach { (k,x)->put(k,x ?: JSONObject.NULL) } }.toString())
+                } else w.appendLine(values.joinToString(","){it?.toString().orEmpty()})
+            }
+            if(json) w.write("]")
+        }
+        message.value="Zapisano ${samples.size} próbek"
+    }
+}
+
+

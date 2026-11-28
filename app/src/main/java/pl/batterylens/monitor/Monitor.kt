@@ -1,0 +1,121 @@
+package pl.batterylens.monitor
+
+import android.app.*
+import android.content.*
+import android.os.IBinder
+import androidx.work.*
+import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.*
+import pl.batterylens.*
+import pl.batterylens.data.*
+import pl.batterylens.domain.*
+import pl.batterylens.ui.MainActivity
+import java.time.LocalTime
+import java.util.concurrent.TimeUnit
+import kotlin.math.abs
+
+fun Sample.summary()=listOfNotNull(level?.let{"$it%"},ma?.let{"%.0f mA".format(it)},mw?.let{"%.2f W".format(it/1000)}).joinToString(" · ")
+fun Context.openApp()=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+private fun Context.notice(channel:String,title:String,body:String)=Notification.Builder(this,channel)
+    .setSmallIcon(android.R.drawable.ic_lock_idle_charging).setContentTitle(title).setContentText(body)
+    .setStyle(Notification.BigTextStyle().bigText(body)).setContentIntent(openApp()).setOnlyAlertOnce(true).build()
+private fun Context.channels():NotificationManager = getSystemService(NotificationManager::class.java).apply {
+    createNotificationChannel(NotificationChannel("monitor",getString(pl.batterylens.R.string.monitor_channel),NotificationManager.IMPORTANCE_LOW))
+    createNotificationChannel(NotificationChannel("alerts",getString(pl.batterylens.R.string.alerts_channel),NotificationManager.IMPORTANCE_DEFAULT))
+}
+class Monitor:Service() {
+    private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
+    private var running:Job?=null
+    private val meta by lazy { getSharedPreferences("monitor",0) }
+    override fun onBind(i:Intent?):IBinder?=null
+    override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int {
+        val manager=channels()
+        startForeground(1,notice("monitor","BatteryLens","Uruchamianie pomiaru"))
+        meta.edit().putBoolean("enabled",true).apply()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("monitor",ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<Watchdog>(15,TimeUnit.MINUTES).build())
+        if(running?.isActive!=true) running=scope.launch {
+            val meter=Meter(this@Monitor); val profiles=Profiles(this@Monitor); val controls=Controls(this@Monitor)
+            val dao=lens.db.ledger()
+            var off:Sample?=null; var lastMaintenance=0L
+            var triggers=emptySet<String>()
+            while(isActive) {
+                var interval=60000L
+                try {
+                    val v=meter.sample(); dao.add(v)
+                    val selected=profiles.active()
+                    val base=profiles.get(selected)
+                    val hour=LocalTime.now().hour
+                    val night=if(base.nightStart>base.nightEnd) hour>=base.nightStart || hour<base.nightEnd else hour in base.nightStart until base.nightEnd
+                    val name=if(night && base.automatic) "Noc" else selected
+                    val p=if(name==selected) base else profiles.get(name)
+                    meta.edit().putLong("beat",v.time).putString("summary",v.summary()).putString("profile",name).apply()
+                    manager.notify(1,notice("monitor",v.summary(),name))
+                    if(v.screen) interval=30000
+                    if(v.screen || v.charging) off=null else if(off==null) off=v
+                    val sinceOff=off?.let { v.time-it.time } ?: 0L
+                    val now=buildSet {
+                        if(v.level!=null && v.level<p.threshold && !v.charging) add("Niski poziom")
+                        if(v.temp!=null && v.temp>=p.hot) add("Wysoka temperatura")
+                        if(v.charging && v.level!=null && v.level>=p.limit) add("Limit ładowania")
+                        if(v.charging) add("Ochrona baterii")
+                        if(night && name=="Noc") add("Noc")
+                        if(sinceOff>=900000) add("Ekran wyłączony")
+                        if(sinceOff>=1800000 && (off?.level ?: 0)-(v.level ?: 100)>3.0*sinceOff/3600000) add("Drenaż przy wyłączonym ekranie")
+                    }
+                    val changes=now-triggers
+                    val cpuReport = if("Wysoka temperatura" in changes && lens.bridge.available) runCatching {
+                        captureCounters(this@Monitor,v.time)
+                        val recent=totals(lens.db.counters().read(v.time-1800000),p.nightStart,p.nightEnd)
+                        recent.filter {it.cpu>0}.sortedByDescending {it.cpu}.take(3).joinToString {it.label+" "+it.cpu/1000+" s CPU"}
+                    }.getOrNull().orEmpty() else ""
+                    for(flag in changes) {
+                        val body=when(flag){
+                            "Ochrona baterii" -> "Sprawdź limit ładowania w ustawieniach baterii."
+                            "Wysoka temperatura" -> "${v.temp} °C · ${if(v.charging) "podczas ładowania" else "rozładowanie"} $cpuReport"
+                            else -> v.summary()
+                        }
+                        manager.notify(flag.hashCode(),notice("alerts",flag,body))
+                    }
+                    if(base.automatic && lens.bridge.available) {
+                        val actions=mutableListOf<Action>()
+                        if(changes.any { it in setOf("Niski poziom","Noc") }) actions+=profiles.plan(controls,p)
+                        if("Ekran wyłączony" in changes && p.idle) {
+                            p.targets.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { actions+=Action("Zatrzymanie",it,"stop") }
+                            actions+=Action("Doze","urządzenie","force-idle")
+                        }
+                        for(a in actions) runCatching { controls.apply(a) }.onFailure {
+                            manager.notify(3,notice("alerts","Reguła pominięta",it.message.orEmpty()))
+                        }
+                    }
+                    triggers=now
+                    if(v.time-lastMaintenance>=900000) {
+                        lastMaintenance=v.time
+                        lens.db.counters().prune(v.time-30L*86400000)
+                        if(lens.bridge.available) runCatching { captureCounters(this@Monitor,v.time) }
+                        dao.prune(v.time-30L*86400000)
+                        LensWidget().updateAll(this@Monitor)
+                    }
+                } catch(e:CancellationException){throw e}
+                catch(e:Exception){android.util.Log.w("BatteryLens","Próbka monitora",e)}
+                delay(interval)
+            }
+        }
+        return START_STICKY
+    }
+    override fun onDestroy(){ scope.cancel(); super.onDestroy() }
+}
+class Watchdog(c:Context,p:WorkerParameters):CoroutineWorker(c,p) {
+    override suspend fun doWork():Result {
+        val c=applicationContext; val meta=c.getSharedPreferences("monitor",0)
+        c.lens.db.ledger().prune(System.currentTimeMillis()-30L*86400000)
+        c.lens.db.counters().prune(System.currentTimeMillis()-30L*86400000)
+        if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>300000)
+            c.channels().notify(2,c.notice("alerts","Przerwa w pomiarach","Otwórz BatteryLens, aby wznowić monitor."))
+        return Result.success()
+    }
+}
+
+
+
+

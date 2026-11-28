@@ -1,0 +1,118 @@
+package pl.batterylens.domain
+
+import android.app.role.RoleManager
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.os.Process
+import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
+import org.json.JSONArray
+import pl.batterylens.data.Change
+import pl.batterylens.lens
+import pl.batterylens.privileged.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+data class Action(val kind:String,val target:String,val value:String)
+class Controls(private val c:Context) {
+    private val shell=c.lens.bridge
+    private val dao=c.lens.db.ledger()
+    private val prefs=c.getSharedPreferences("ochrona",0)
+    val catalog by lazy {
+        val data=JSONArray(c.assets.open("katalog.json").bufferedReader().use { it.readText() })
+        (0 until data.length()).associate { i -> data.getJSONObject(i).let { it.getString("pkg") to it.getString("detail") } }
+    }
+    fun personal(pkg:String)=prefs.getBoolean(pkg,false)
+    fun protect(pkg:String,on:Boolean){ prefs.edit().putBoolean(pkg,on).apply() }
+    fun protected(pkg:String):Boolean {
+        val info=c.packageManager.getApplicationInfo(pkg,0)
+        if(c.packageManager.getPackagesForUid(info.uid).orEmpty().size>1) return true
+        if(personal(pkg) || info.uid<10000 || pkg==c.packageName || pkg=="moe.shizuku.privileged.api" ||
+            pkg in setOf("com.android.systemui","com.samsung.android.dialer","com.sec.android.app.launcher","com.google.android.gms") ||
+            pkg.contains("knox",true) || (info.flags and ApplicationInfo.FLAG_SYSTEM!=0 && pkg !in catalog)) return true
+        val home=android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME)
+        if(c.packageManager.resolveActivity(home,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName==pkg ||
+            c.getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage==pkg ||
+            android.provider.Telephony.Sms.getDefaultSmsPackage(c)==pkg) return true
+        return c.getSystemService(InputMethodManager::class.java).inputMethodList.any { it.packageName==pkg }
+    }
+    private fun packageGuard(a:Action) {
+        require(Process.myUserHandle()==android.os.UserHandle.getUserHandleForUid(0)) { "Obsługa pakietów wymaga profilu właściciela." }
+        check(!protected(a.target)) { "Pakiet chroniony" }
+    }
+    suspend fun discovered():Map<String,List<String>> {
+        val result=mutableMapOf<String,List<String>>()
+        val samsung=pl.batterylens.data.oneUi(c)
+        for(ns in listOf("system","secure","global")) {
+            for(line in shell.run("settings","list",ns).lineSequence()) {
+                val name=line.substringBefore('=')
+                displaySettings[name]?.let { if(!it.oneUi || samsung) result["$ns/$name"]=it.values }
+            }
+        }
+        return result
+    }
+    private suspend fun read(a:Action):String? = when(a.kind) {
+        "Ekran" -> shell.run("settings","get",a.target.substringBefore('/'),a.target.substringAfter('/')).also {
+            require(it.toDoubleOrNull()!=null) { "Brak obsługiwanej wartości ustawienia" }
+        }
+        "Ograniczenie" -> shell.run("cmd","appops","get","--user","0",a.target,"RUN_ANY_IN_BACKGROUND").let {
+            Regex("RUN_ANY_IN_BACKGROUND: (default|allow|deny|ignore|foreground)\\b").find(it)?.groupValues?.get(1)
+                ?: if(it.contains("No operations")) "default" else error("Nieznany stan AppOps")
+        }
+        "Kubełek" -> shell.run("am","get-standby-bucket","--user","0",a.target).also { require(it in listOf("5","10","20","30","40","45","50")) }
+        "Pakiet" -> when(c.packageManager.getApplicationEnabledSetting(a.target)) {
+            0 -> "default-state"; 1 -> "enable"; 3 -> "disable-user"; else -> error("Nieobsługiwany stan pakietu")
+        }
+        "Doze" -> when(shell.run("cmd","deviceidle","get","force").lowercase()) {
+            "true","1" -> "force-idle"; "false","0" -> "unforce"; else -> error("Nieznany stan Doze")
+        }
+        "Dostęp" -> if(c.checkSelfPermission("android.permission."+a.target)==PackageManager.PERMISSION_GRANTED) "grant" else "revoke"
+        "Zatrzymanie" -> null
+        else -> error("Nieznana akcja")
+    }
+    private suspend fun write(a:Action,v:String) {
+        when(a.kind) {
+            "Ekran" -> shell.run("settings","put",a.target.substringBefore('/'),a.target.substringAfter('/'),v)
+            "Ograniczenie" -> shell.run("cmd","appops","set","--user","0",a.target,"RUN_ANY_IN_BACKGROUND",v)
+            "Kubełek" -> shell.run("am","set-standby-bucket","--user","0",a.target,v)
+            "Pakiet" -> shell.run("pm",v,"--user","0",a.target)
+            "Zatrzymanie" -> shell.run("am","force-stop","--user","0",a.target)
+            "Doze" -> shell.run("cmd","deviceidle",v)
+            "Dostęp" -> shell.run("pm",v,c.packageName,"android.permission."+a.target)
+        }
+    }
+    private fun expected(a:Action)=if(a.kind=="Kubełek") mapOf("active" to "10","frequent" to "20","rare" to "40","restricted" to "45")[a.value] else a.value
+    suspend fun apply(a:Action)=lock.withLock {
+        if(a.kind in packageActions) packageGuard(a)
+        if(a.kind=="Ekran") require(a.value in discovered()[a.target].orEmpty())
+        val previous=read(a)
+        if(previous!=null && previous==expected(a)) return@withLock
+        val id=dao.log(Change(time=System.currentTimeMillis(),kind=a.kind,target=a.target,previous=previous,value=a.value,state="W toku"))
+        try {
+            write(a,a.value)
+            check(previous==null || read(a)==expected(a)) { "System nie potwierdził zmiany" }
+            dao.mark(id,"Wykonano")
+        }
+        catch(e:Exception){ dao.mark(id,"Błąd: "+e.message.orEmpty().take(160)); throw e }
+    }
+    suspend fun undo(ch:Change)=lock.withLock {
+        val previous=requireNotNull(ch.previous)
+        val a=Action(ch.kind,ch.target,ch.value)
+        if(a.kind in packageActions && previous in setOf("disable-user","ignore","45","50")) packageGuard(a)
+        val current=read(a)
+        val expected=expected(a)
+        check(current==expected || current==previous) { "Stan zmienił się od wykonania akcji" }
+        if(current!=previous) write(a,previous)
+        check(read(a)==previous) { "System nie potwierdził przywrócenia" }
+        dao.mark(ch.id,"Cofnięto")
+    }
+    companion object {
+        private val lock=Mutex()
+        val packageActions=setOf("Zatrzymanie","Pakiet","Ograniczenie","Kubełek")
+    }
+}
+
+
+
+
