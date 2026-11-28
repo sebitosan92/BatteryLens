@@ -12,13 +12,15 @@ val releaseKeys = File(System.getProperty("user.home"), ".batterylens/keystore.p
 
 android {
     namespace = "pl.batterylens"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig {
         applicationId = "pl.batterylens"
         minSdk = 34
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
         // Repozytorium, z którego aplikacja pobiera aktualizacje (GitHub Releases).
         buildConfigField("String", "UPDATE_REPO", "\"sebitosan92/BatteryLens\"")
     }
