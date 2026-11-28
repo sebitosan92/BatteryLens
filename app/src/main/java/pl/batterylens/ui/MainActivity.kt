@@ -91,7 +91,7 @@ class MainActivity:ComponentActivity(){
                         composable("apps"){ AppsListScreen(vm,full,inset,{ go("apps/$it") },{ go("more/access") }) }
                         composable("apps/{pkg}"){ e -> AppDetailScreen(vm,e.arguments?.getString("pkg").orEmpty(),full,inset,
                             { nav.popBackStack() },{ open(it) },{ care(it) },showUndo) }
-                        composable("optimize"){ Section(R.string.nav_optimize,inset){ Rules(vm,full) } }
+                        composable("optimize"){ ProfilesScreen(vm,full,inset,showUndo) }
                         composable("more"){ MoreScreen(inset,go) }
                         composable("more/access"){ Section(R.string.more_access,inset,back={nav.popBackStack()}){
                             Setup(full){ getPreferences(0).edit().putBoolean("welcome",true).apply()

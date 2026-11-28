@@ -35,6 +35,8 @@ class Profiles(private val c:Context) {
         controls.discovered().forEach { (key,_) ->
             val value=when(pl.batterylens.privileged.displaySettings[key.substringAfter('/')]?.role) {
                 "rate" -> p.hz.toDouble().toString()
+                // One UI: 0 = standardowa płynność (60 Hz), 1 = adaptacyjna (do 120 Hz).
+                "rate_mode" -> if(p.hz>60) "1" else "0"
                 "timeout" -> p.timeout.toString()
                 "aod" -> "0"
                 else -> null

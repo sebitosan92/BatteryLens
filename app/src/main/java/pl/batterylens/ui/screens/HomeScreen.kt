@@ -242,8 +242,10 @@ fun describe(a: Action): String {
     return when (a.kind) {
         "Ekran" -> when (displaySettings[a.target.substringAfter('/')]?.role) {
             "rate" -> stringResource(R.string.opt_rate, a.value.substringBefore('.'))
+            "rate_mode" -> stringResource(if (a.value == "1") R.string.opt_rate_adaptive else R.string.opt_rate_standard)
+            "brightness" -> stringResource(R.string.opt_brightness, (a.value.toIntOrNull() ?: 0) * 100 / 255)
             "timeout" -> stringResource(R.string.opt_timeout, (a.value.toLongOrNull() ?: 0) / 1000)
-            "aod" -> stringResource(R.string.opt_aod)
+            "aod" -> stringResource(if (a.value == "1") R.string.opt_aod_on else R.string.opt_aod)
             else -> stringResource(R.string.opt_setting, a.target, a.value)
         }
         "Ograniczenie" -> stringResource(R.string.opt_restrict,
@@ -254,7 +256,7 @@ fun describe(a: Action): String {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OptimizeSheet(list: List<Action>, profile: String, onDismiss: () -> Unit, onApply: () -> Unit) {
+fun OptimizeSheet(list: List<Action>, profile: String, onDismiss: () -> Unit, onApply: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = Spacing.screen).padding(bottom = Spacing.xl)) {
             Text(stringResource(R.string.opt_title), style = MaterialTheme.typography.headlineSmall)

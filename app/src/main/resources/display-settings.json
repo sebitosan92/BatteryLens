@@ -2,5 +2,6 @@
  {"key":"peak_refresh_rate","role":"rate","values":["60.0","120.0"]},
  {"key":"screen_brightness","role":"brightness","values":["64","128","192"]},
  {"key":"screen_off_timeout","role":"timeout","values":["15000","30000","60000"]},
- {"key":"aod_mode","role":"aod","oneUi":true,"values":["0","1"]}
+ {"key":"aod_mode","role":"aod","oneUi":true,"values":["0","1"]},
+ {"key":"refresh_rate_mode","role":"rate_mode","oneUi":true,"values":["0","1"]}
 ]
