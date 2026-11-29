@@ -60,7 +60,8 @@ fun OnboardingScreen(tick: Int, inset: PaddingValues, open: (Intent) -> Unit, st
     Column(Modifier.fillMaxSize().padding(inset).padding(horizontal = Spacing.screen)) {
         // Postęp i „Pomiń”.
         Row(Modifier.fillMaxWidth().padding(top = Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).semantics { contentDescription = c.getString(R.string.ob_progress, index + 1, Step.entries.size) },
+            val progress = stringResource(R.string.ob_progress, index + 1, Step.entries.size)
+            Row(Modifier.weight(1f).semantics { contentDescription = progress },
                 horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Step.entries.forEachIndexed { i, _ ->
                     Box(Modifier.height(Spacing.xs).width(if (i == index) Spacing.xl else Spacing.sm).clip(RoundedCornerShape(Radius.pill))
