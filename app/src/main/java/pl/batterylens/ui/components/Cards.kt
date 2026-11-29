@@ -85,7 +85,7 @@ fun SuggestionCard(
             Box(Modifier.width(Spacing.xs).height(Spacing.xxxl).clip(RoundedCornerShape(Radius.pill)).background(tint))
             Spacer(Modifier.width(Spacing.md))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                 Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (actionLabel != null) {
