@@ -103,7 +103,7 @@
     <item quantity="one">Zastosowano %d zmianę</item>
     <item quantity="few">Zastosowano %d zmiany</item>
     <item quantity="many">Zastosowano %d zmian</item>
-    <item quantity="other">Zastosowano %d zmiany</item>
+    <item quantity="other">Zastosowano %d zmian</item>
   </plurals>
   <string name="opt_undo">Cofnij</string>
   <string name="opt_undone">Przywrócono poprzednie ustawienia</string>
@@ -111,7 +111,7 @@
     <item quantity="one">%d zmiana</item>
     <item quantity="few">%d zmiany</item>
     <item quantity="many">%d zmian</item>
-    <item quantity="other">%d zmiany</item>
+    <item quantity="other">%d zmian</item>
   </plurals>
 
   <!-- Sugestie -->
@@ -486,7 +486,7 @@
     <item quantity="one">%d dzień</item>
     <item quantity="few">%d dni</item>
     <item quantity="many">%d dni</item>
-    <item quantity="other">%d dnia</item>
+    <item quantity="other">%d dni</item>
   </plurals>
   <string name="st_export_body">Próbki z całej przechowywanej historii</string>
   <string name="st_clear">Wyczyść historię</string>
