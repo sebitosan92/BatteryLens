@@ -320,7 +320,11 @@
   <string name="opt_bucket">Priorytet w tle: %1$s → %2$s</string>
   <string name="opt_doze_on">Wymuszony głęboki sen → włączony</string>
   <string name="opt_doze_off">Wymuszony głęboki sen → wyłączony</string>
-  <string name="opt_grant">Uprawnienie diagnostyczne %1$s</string>
+  <string name="opt_grant">Uprawnienie: %1$s</string>
+  <string name="grant_battery_stats">statystyki baterii</string>
+  <string name="grant_dump">raporty diagnostyczne</string>
+  <string name="grant_secure_settings">zmiana ustawień ekranu</string>
+  <string name="grant_other">diagnostyczne</string>
   <string name="val_restricted">ograniczone</string>
   <string name="val_allowed">dozwolone</string>
   <string name="val_exempted">bez ograniczeń</string>
@@ -499,4 +503,31 @@
   <string name="st_guide_body">Krok po kroku przez zgody i Shizuku</string>
   <string name="st_project">Strona projektu</string>
   <string name="st_project_body">Kod źródłowy i lista zmian na GitHubie</string>
+
+  <!-- Kondycja i nawyki -->
+  <string name="he_title">Kondycja baterii</string>
+  <string name="he_few">Wykres pojawi się po kilku dniach pomiarów.</string>
+  <string name="he_today">Dziś szacunkowo %1$s mAh</string>
+  <string name="he_now">Szacunkowo %1$s mAh (ok. %2$s%% z 5000 mAh)</string>
+  <string name="he_change">Zmiana %1$s%% w ciągu %2$d dni pomiarów</string>
+  <string name="he_chart_desc">Wykres szacowanej pojemności baterii w kolejnych dniach</string>
+  <string name="he_hint">Szacunek z licznika ładunku; pojedyncze dni mogą się różnić o kilka procent. Liczy się trend.</string>
+  <string name="he_habits">Nawyki ładowania</string>
+  <string name="he_sessions">Ładowania w historii</string>
+  <string name="he_start">Średnio podłączasz przy</string>
+  <string name="he_start_hint">Ogniwu najlepiej służy ładowanie, zanim spadnie poniżej 20%</string>
+  <string name="he_end">Średnio odłączasz przy</string>
+  <string name="he_full">Ładowania do 95–100%</string>
+  <string name="he_full_tip">Często ładujesz do pełna. Ochrona baterii (limit 85%) wydłuży życie ogniwa.</string>
+  <string name="he_full_ok">Rzadko ładujesz do pełna. Tak trzymaj.</string>
+  <string name="he_overnight">Ładowania przez noc</string>
+  <string name="he_overnight_hint">Długie ładowanie w nocy jest bezpieczne przy włączonej ochronie baterii</string>
+  <string name="ah_title">Ostatnie 7 dni (mAh)</string>
+  <string name="ah_desc">Zużycie aplikacji w kolejnych dniach</string>
+  <string name="ah_hint">Z migawek zbieranych co godzinę przez monitor.</string>
+  <string name="cl_title">Polecenia systemowe</string>
+  <string name="cl_toggle">Ostatnie polecenia (%1$d)</string>
+  <string name="cl_body">Każde polecenie wysłane przez Shizuku, dla zaawansowanych</string>
+  <string name="cl_ok">OK</string>
+  <string name="cl_error">błąd: %1$s</string>
 </resources>

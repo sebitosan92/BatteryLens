@@ -41,7 +41,13 @@ class MainActivity:ComponentActivity(){
     private val permission=Shizuku.OnRequestPermissionResultListener { _,_->tick++ }
     private val binder=Shizuku.OnBinderReceivedListener { tick++ }
     private val death=Shizuku.OnBinderDeadListener { tick++ }
-    override fun onResume(){super.onResume();tick++}
+    override fun onResume(){
+        super.onResume();tick++
+        // Monitor włączony, ale nie działa (np. system pominął wznowienie po aktualizacji): uruchom go ponownie.
+        val meta=getSharedPreferences("monitor",0)
+        if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>3*60_000)
+            runCatching { startForegroundService(Intent(this,Monitor::class.java)) }
+    }
     override fun onDestroy(){Shizuku.removeRequestPermissionResultListener(permission);Shizuku.removeBinderReceivedListener(binder);Shizuku.removeBinderDeadListener(death);super.onDestroy()}
     fun open(vararg intents:Intent){
         if(intents.none { runCatching { startActivity(it) }.isSuccess }) vm.message.value="Brak dostępnego ekranu ustawień"

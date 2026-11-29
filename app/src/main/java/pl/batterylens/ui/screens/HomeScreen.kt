@@ -307,7 +307,9 @@ fun describe(a: Action): String {
         Kind.PACKAGE -> stringResource(if (a.value.startsWith("disable")) R.string.opt_disable else R.string.opt_enable, appLabel(c, a.target))
         Kind.BUCKET -> stringResource(R.string.opt_bucket, appLabel(c, a.target), valueLabel(c, a.kind, a.target, a.value))
         Kind.DOZE -> stringResource(if (a.value == "force-idle") R.string.opt_doze_on else R.string.opt_doze_off)
-        Kind.GRANT -> stringResource(R.string.opt_grant, a.target)
+        Kind.GRANT -> stringResource(R.string.opt_grant, stringResource(when (a.target) {
+            "BATTERY_STATS" -> R.string.grant_battery_stats; "DUMP" -> R.string.grant_dump
+            "WRITE_SECURE_SETTINGS" -> R.string.grant_secure_settings; else -> R.string.grant_other }))
         else -> "${a.kind} · ${a.target} → ${a.value}"
     }
 }

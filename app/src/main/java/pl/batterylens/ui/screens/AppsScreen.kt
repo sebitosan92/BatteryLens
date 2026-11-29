@@ -215,6 +215,7 @@ fun AppDetailScreen(
                 supporting = stringResource(R.string.detail_shared_body, shared.joinToString())) }
         }
 
+        if (full) AppHistorySection(row.uid)
         val details = remember(row.drain) { breakdown(row.drain?.details.orEmpty()) }
         if (details.isNotEmpty()) {
             SectionHeader(stringResource(R.string.detail_breakdown))

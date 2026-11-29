@@ -161,8 +161,11 @@ class Watchdog(c:Context,p:WorkerParameters):CoroutineWorker(c,p) {
         val c=applicationContext; val meta=c.getSharedPreferences("monitor",0)
         c.lens.db.ledger().prune(System.currentTimeMillis()-AppSettings.retentionMs(c))
         c.lens.db.counters().prune(System.currentTimeMillis()-AppSettings.retentionMs(c))
-        if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>20*60_000)
-            c.channels().notify(2,c.notice("alerts","Przerwa w pomiarach","Otwórz BatteryLens, aby wznowić monitor."))
+        if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>20*60_000) {
+            // Aplikacja z wyjątkiem od optymalizacji może wznowić usługę z tła; inaczej prosimy o otwarcie aplikacji.
+            val restarted=runCatching { c.startForegroundService(Intent(c,Monitor::class.java)) }.isSuccess
+            if(!restarted) c.channels().notify(2,c.notice("alerts","Przerwa w pomiarach","Otwórz BatteryLens, aby wznowić monitor."))
+        }
         return Result.success()
     }
 }

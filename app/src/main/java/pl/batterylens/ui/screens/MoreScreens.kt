@@ -212,6 +212,7 @@ fun JournalScreen(vm: LensModel, full: Boolean, inset: PaddingValues, back: () -
                 }
             }
         }
+        CommandLogSection()
         Spacer(Modifier.height(Spacing.xxl))
     }
     if (restore.isNotEmpty()) {
@@ -303,6 +304,8 @@ fun HardwareScreen(vm: LensModel, full: Boolean, inset: PaddingValues, back: () 
             RowDivider()
             InfoRow(R.drawable.ic_restart_alt, stringResource(R.string.hw_cycles), v?.cycles?.takeIf { it > 0 }?.toString() ?: stringResource(R.string.hw_not_reported))
         }
+
+        HealthSection(vm)
 
         SectionHeader(stringResource(R.string.hw_state))
         GroupCard {
