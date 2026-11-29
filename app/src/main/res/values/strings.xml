@@ -426,4 +426,39 @@
   <string name="asug_unused_title">%1$s zużywa baterię w tle</string>
   <string name="asug_unused_body">%1$s mAh od ładowania, choć rzadko jej używasz.</string>
   <string name="asug_action">Ogranicz</string>
+
+  <!-- Raport nocy -->
+  <string name="reports_channel">Raporty</string>
+  <string name="nr_title">W nocy ubyło %1$d%% baterii (%2$s h)</string>
+  <string name="nr_title_charged">Telefon ładował się w nocy</string>
+  <string name="nr_rate">To %1$s%% na godzinę,</string>
+  <string name="nr_better">mniej niż zwykle.</string>
+  <string name="nr_worse">więcej niż zwykle.</string>
+  <string name="nr_usual">podobnie jak zwykle.</string>
+  <string name="nr_no_history">porównanie pojawi się po kilku nocach.</string>
+  <string name="nr_waker">Najczęściej budziła telefon: %1$s (%2$d min).</string>
+
+  <!-- Raporty -->
+  <string name="an_tab_reports">Raporty</string>
+  <string name="an_tab_charts">Wykresy</string>
+  <string name="rp_empty">Raporty pojawią się, gdy monitor zbierze pomiary.</string>
+  <string name="rp_night">Ostatnia noc</string>
+  <string name="rp_night_none">Brak pomiarów z ostatniej nocy. Raport pojawi się po nocy z włączonym monitorem.</string>
+  <string name="rp_night_detail">w %1$s h · %2$s%%/h</string>
+  <string name="rp_better">Lepiej niż zwykle</string>
+  <string name="rp_worse">Gorzej niż zwykle</string>
+  <string name="rp_usual">Jak zwykle</string>
+  <string name="rp_wakers">Najczęściej budziły telefon</string>
+  <string name="rp_today">Dziś</string>
+  <string name="rp_used">Zużyto baterii</string>
+  <string name="rp_yesterday">wczoraj %1$d%%</string>
+  <string name="rp_yesterday_text">wczoraj %1$s</string>
+  <string name="rp_top_today">Najwięcej energii dziś</string>
+  <string name="rp_week">Ostatnie 7 dni</string>
+  <string name="rp_week_desc">Zużycie baterii w kolejnych dniach</string>
+  <string name="rp_avg_day">Średnio na dzień</string>
+  <string name="rp_avg_screen">Średni czas ekranu</string>
+  <string name="rp_best">Najoszczędniejszy dzień</string>
+  <string name="rp_worst">Najbardziej wymagający dzień</string>
+  <string name="rp_week_few">Podsumowanie tygodnia pojawi się po co najmniej dwóch dniach pomiarów.</string>
 </resources>

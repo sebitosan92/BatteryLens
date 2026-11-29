@@ -16,13 +16,22 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 fun Sample.summary()=listOfNotNull(level?.let{"$it%"},ma?.let{"%.0f mA".format(it)},mw?.let{"%.2f W".format(it/1000)}).joinToString(" · ")
-fun Context.openApp()=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-private fun Context.notice(channel:String,title:String,body:String)=Notification.Builder(this,channel)
-    .setSmallIcon(pl.batterylens.R.drawable.ic_bolt).setContentTitle(title).setContentText(body)
-    .setStyle(Notification.BigTextStyle().bigText(body)).setContentIntent(openApp()).setOnlyAlertOnce(true).build()
-private fun Context.channels():NotificationManager = getSystemService(NotificationManager::class.java).apply {
+/** Otwiera aplikację, opcjonalnie na wskazanym ekranie (np. „analysis”, „apps/pakiet”). */
+fun Context.openApp(route:String?=null)=PendingIntent.getActivity(this,route?.hashCode() ?: 0,
+    Intent(this,MainActivity::class.java).apply { route?.let { putExtra(MainActivity.EXTRA_ROUTE,it) } },
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+/** Przycisk w powiadomieniu otwierający ekran aplikacji. */
+data class NoticeAction(val label:String,val route:String)
+internal fun Context.notice(channel:String,title:String,body:String,route:String?=null,actions:List<NoticeAction> = emptyList()):Notification =
+    Notification.Builder(this,channel)
+        .setSmallIcon(pl.batterylens.R.drawable.ic_bolt).setContentTitle(title).setContentText(body)
+        .setStyle(Notification.BigTextStyle().bigText(body)).setContentIntent(openApp(route)).setOnlyAlertOnce(true).setAutoCancel(route!=null)
+        .apply { actions.forEach { a -> addAction(Notification.Action.Builder(null,a.label,openApp(a.route)).build()) } }
+        .build()
+internal fun Context.channels():NotificationManager = getSystemService(NotificationManager::class.java).apply {
     createNotificationChannel(NotificationChannel("monitor",getString(pl.batterylens.R.string.monitor_channel),NotificationManager.IMPORTANCE_LOW))
     createNotificationChannel(NotificationChannel("alerts",getString(pl.batterylens.R.string.alerts_channel),NotificationManager.IMPORTANCE_DEFAULT))
+    createNotificationChannel(NotificationChannel("reports",getString(pl.batterylens.R.string.reports_channel),NotificationManager.IMPORTANCE_LOW))
 }
 class Monitor:Service() {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
@@ -45,6 +54,7 @@ class Monitor:Service() {
         meta.edit().putBoolean("enabled",true).apply()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("monitor",ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<Watchdog>(60,TimeUnit.MINUTES).build())
+        scope.launch { runCatching { val pr=Profiles(this@Monitor); NightReportWorker.schedule(this@Monitor,pr.get(pr.active()).nightEnd) } }
         if(running?.isActive!=true) running=scope.launch {
             val meter=lens.meter; val profiles=Profiles(this@Monitor); val controls=Controls(this@Monitor)
             val dao=lens.db.ledger()
@@ -122,8 +132,9 @@ class Monitor:Service() {
                     }
                     if(v.time-lastMaintenance>=COUNTER_INTERVAL_MS) {
                         lastMaintenance=v.time
-                        lens.db.counters().prune(v.time-30L*86400000)
-                        dao.prune(v.time-30L*86400000)
+                        val keep=AppSettings.retentionMs(this@Monitor)
+                        lens.db.counters().prune(v.time-keep)
+                        dao.prune(v.time-keep)
                         LensWidget().updateAll(this@Monitor)
                     }
                 } catch(e:CancellationException){throw e}
@@ -138,8 +149,8 @@ class Monitor:Service() {
 class Watchdog(c:Context,p:WorkerParameters):CoroutineWorker(c,p) {
     override suspend fun doWork():Result {
         val c=applicationContext; val meta=c.getSharedPreferences("monitor",0)
-        c.lens.db.ledger().prune(System.currentTimeMillis()-30L*86400000)
-        c.lens.db.counters().prune(System.currentTimeMillis()-30L*86400000)
+        c.lens.db.ledger().prune(System.currentTimeMillis()-AppSettings.retentionMs(c))
+        c.lens.db.counters().prune(System.currentTimeMillis()-AppSettings.retentionMs(c))
         if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>20*60_000)
             c.channels().notify(2,c.notice("alerts","Przerwa w pomiarach","Otwórz BatteryLens, aby wznowić monitor."))
         return Result.success()

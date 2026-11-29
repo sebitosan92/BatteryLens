@@ -32,6 +32,10 @@ import pl.batterylens.ui.screens.*
 import pl.batterylens.ui.theme.BatteryLensTheme
 
 class MainActivity:ComponentActivity(){
+    companion object { const val EXTRA_ROUTE="route" }
+    /** Ekran do otwarcia z powiadomienia lub widżetu. */
+    private var pendingRoute by mutableStateOf<String?>(null)
+    override fun onNewIntent(intent:Intent){ super.onNewIntent(intent); intent.getStringExtra(EXTRA_ROUTE)?.let { pendingRoute=it } }
     private val vm:LensModel by viewModels()
     private var tick by mutableIntStateOf(0)
     private val permission=Shizuku.OnRequestPermissionResultListener { _,_->tick++ }
@@ -49,7 +53,7 @@ class MainActivity:ComponentActivity(){
         open(*(links+Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)+Intent(Settings.ACTION_SETTINGS)).toTypedArray())
     }
     override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
-        if(savedInstanceState==null) vm.updates.checkDaily()
+        if(savedInstanceState==null) { vm.updates.checkDaily(); pendingRoute=intent.getStringExtra(EXTRA_ROUTE) }
         Shizuku.addRequestPermissionResultListener(permission);Shizuku.addBinderReceivedListenerSticky(binder);Shizuku.addBinderDeadListener(death)
         enableEdgeToEdge()
         setContent {
@@ -71,6 +75,7 @@ class MainActivity:ComponentActivity(){
                 val go:(String)->Unit={ route -> nav.navigate(route){ launchSingleTop=true } }
                 // Konfiguracja dostępu pokazuje się sama tylko przy pierwszym uruchomieniu.
                 LaunchedEffect(Unit){ if(!getPreferences(0).getBoolean("welcome",false)){ getPreferences(0).edit().putBoolean("welcome",true).apply(); go("more/access") } }
+                LaunchedEffect(pendingRoute){ pendingRoute?.let { r -> pendingRoute=null; go(r) } }
                 val entry by nav.currentBackStackEntryAsState()
                 val selectTab:(String)->Unit={ route ->
                     // Pulpit (cel startowy) zawsze wraca do czystego ekranu; pozostałe zakładki zachowują swój stan.

@@ -49,6 +49,7 @@ fun AnalysisScreen(vm: LensModel, full: Boolean, inset: PaddingValues) {
     val c = LocalContext.current
     var days by rememberSaveable { mutableIntStateOf(1) }
     var metric by rememberSaveable { mutableStateOf(Metric.Level) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     val last by vm.latest.collectAsState(null)
     val rows by produceState<List<Sample>?>(null, days, last?.time?.div(300_000)) {
         value = vm.dao.history(System.currentTimeMillis() - days * 86_400_000L)
@@ -61,6 +62,13 @@ fun AnalysisScreen(vm: LensModel, full: Boolean, inset: PaddingValues) {
         Spacer(Modifier.height(Spacing.xxl))
         Text(stringResource(R.string.nav_analysis), style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(Spacing.lg))
+        PrimaryTabRow(tab, containerColor = MaterialTheme.colorScheme.background) {
+            listOf(R.string.an_tab_reports, R.string.an_tab_charts).forEachIndexed { k, t ->
+                Tab(tab == k, { tab = k }, text = { Text(stringResource(t), style = MaterialTheme.typography.titleSmall) })
+            }
+        }
+        Spacer(Modifier.height(Spacing.lg))
+        if (tab == 0) ReportsTab(vm, full) else {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             ranges.forEachIndexed { i, (d, label) ->
                 SegmentedButton(days == d, { days = d }, SegmentedButtonDefaults.itemShape(i, ranges.size), icon = {}) { Text(stringResource(label)) }
@@ -282,6 +290,7 @@ fun AnalysisScreen(vm: LensModel, full: Boolean, inset: PaddingValues) {
             }
         }
 
+        }
         // Eksport.
         SectionHeader(stringResource(R.string.an_export))
         GroupCard {
