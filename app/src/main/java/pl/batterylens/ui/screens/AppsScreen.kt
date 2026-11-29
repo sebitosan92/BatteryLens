@@ -225,7 +225,7 @@ fun AppDetailScreen(
             }
             GroupCard {
                 details.forEachIndexed { i, d ->
-                    InfoRow(d.icon, d.title, d.value, supporting = d.subtitle)
+                    InfoRow(d.icon, stringResource(d.title, *listOfNotNull(d.titleArg).toTypedArray()), d.value, supporting = d.subtitle)
                     if (i < details.lastIndex) RowDivider()
                 }
             }
@@ -355,7 +355,7 @@ private fun BucketSheet(label: String, onDismiss: () -> Unit, onPick: (String) -
 }
 
 /** Pozycja rozbicia zużycia gotowa do wyświetlenia. */
-data class BreakdownItem(val icon: Int, val title: String, val subtitle: String?, val value: String, val weight: Long)
+data class BreakdownItem(val icon: Int, val title: Int, val subtitle: String?, val value: String, val weight: Long, val titleArg: String? = null)
 
 fun formatMs(ms: Long): String = when {
     ms < 1_000 -> "$ms ms"
@@ -383,48 +383,51 @@ fun breakdown(details: List<String>): List<BreakdownItem> {
         val head = d.substringBefore(" · "); val tail = d.substringAfter(" · ", "")
         when {
             head == "Ekran" -> tail.removeSuffix(" mAh").toDoubleOrNull()?.takeIf { it > 0 }?.let {
-                out += BreakdownItem(R.drawable.ic_smartphone, "Ekran", null, "${fmt(it, 1)} mAh", Long.MAX_VALUE) }
+                out += BreakdownItem(R.drawable.ic_smartphone, R.string.bd_screen, null, "${fmt(it, 1)} mAh", Long.MAX_VALUE) }
             head.startsWith("CPU użytkownik") -> num.findAll(tail).map { it.value.toLong() }.toList().takeIf { it.size == 2 }?.let { (u, k) ->
-                if (u + k > 0) out += BreakdownItem(R.drawable.ic_memory, "CPU", "użytkownik ${formatMs(u)} · jądro ${formatMs(k)}", formatMs(u + k), u + k) }
+                if (u + k > 0) out += BreakdownItem(R.drawable.ic_memory, R.string.bd_cpu, "${formatMs(u)} + ${formatMs(k)}", formatMs(u + k), u + k) }
             head.startsWith("CPU (") -> tail.removeSuffix(" ms").toLongOrNull()?.takeIf { it > 0 }?.let {
-                out += BreakdownItem(R.drawable.ic_memory, "CPU " + head.removePrefix("CPU (").removeSuffix(")"), null, formatMs(it), it) }
+                out += BreakdownItem(R.drawable.ic_memory, when (head.removePrefix("CPU (").removeSuffix(")")) {
+                    "aktywna" -> R.string.bd_cpu_top; "pierwszy plan" -> R.string.bd_cpu_fg; "tło" -> R.string.bd_cpu_bg; else -> R.string.bd_cpu_fgs
+                }, null, formatMs(it), it) }
             head.startsWith("Wakelock ") -> tail.substringBefore(" ms").toLongOrNull()?.takeIf { it > 0 }?.let {
                 val tag = head.removePrefix("Wakelock ")
                 locks += BreakdownItem(R.drawable.ic_timer, wakelockName(tag), tag, formatMs(it), it) }
             head.startsWith("Alarm ") -> tail.substringBefore(" ").toLongOrNull()?.takeIf { it > 0 }?.let {
-                out += BreakdownItem(R.drawable.ic_alarm, "Alarmy wybudzające", head.removePrefix("Alarm "), "$it×", it * 1000) }
+                out += BreakdownItem(R.drawable.ic_alarm, R.string.bd_alarms, head.removePrefix("Alarm "), "$it×", it * 1000) }
             head.startsWith("Zadanie ") || head.startsWith("Synchronizacja ") -> tail.removeSuffix(" ms").toLongOrNull()?.takeIf { it > 0 }?.let {
                 val job = head.startsWith("Zadanie ")
-                out += BreakdownItem(if (job) R.drawable.ic_hourglass_top else R.drawable.ic_sync, if (job) "Zadanie w tle" else "Synchronizacja",
+                out += BreakdownItem(if (job) R.drawable.ic_hourglass_top else R.drawable.ic_sync, if (job) R.string.bd_job else R.string.bd_sync,
                     head.substringAfter(' '), formatMs(it), it) }
             head == "GPS" || head.startsWith("Czujnik") -> tail.removeSuffix(" ms").toLongOrNull()?.takeIf { it > 0 }?.let {
-                out += BreakdownItem(if (head == "GPS") R.drawable.ic_location_on else R.drawable.ic_touch_app, head, null, formatMs(it), it) }
+                out += BreakdownItem(if (head == "GPS") R.drawable.ic_location_on else R.drawable.ic_touch_app, if (head == "GPS") R.string.bd_gps else R.string.bd_sensor,
+                    null, formatMs(it), it, titleArg = head.removePrefix("Czujnik ").takeIf { head != "GPS" }) }
             head.startsWith("Sieć") -> {
                 val v = num.findAll(tail).map { it.value.toLongOrNull() }.toList()
-                fun add(title: String, rx: Long?, tx: Long?) { if ((rx ?: 0) + (tx ?: 0) > 0)
+                fun add(title: Int, rx: Long?, tx: Long?) { if ((rx ?: 0) + (tx ?: 0) > 0)
                     out += BreakdownItem(R.drawable.ic_wifi, title, "↓ ${formatBytes(rx ?: 0)}  ↑ ${formatBytes(tx ?: 0)}", formatBytes((rx ?: 0) + (tx ?: 0)), ((rx ?: 0) + (tx ?: 0)) / 1000) }
-                add("Sieć komórkowa", v.getOrNull(0), v.getOrNull(1)); add("Wi-Fi", v.getOrNull(2), v.getOrNull(3)); add("Bluetooth", v.getOrNull(4), v.getOrNull(5))
+                add(R.string.bd_cell, v.getOrNull(0), v.getOrNull(1)); add(R.string.bd_wifi, v.getOrNull(2), v.getOrNull(3)); add(R.string.bd_bt, v.getOrNull(4), v.getOrNull(5))
             }
         }
     }
     return out.sortedByDescending { it.weight } + locks.sortedByDescending { it.weight }.take(5)
 }
 
-/** Czytelna nazwa znanych wakelocków; pozostałe opisane ogólnie. */
-fun wakelockName(tag: String): String {
+/** Czytelna nazwa znanych wakelocków (zasób); pozostałe opisane ogólnie. */
+fun wakelockName(tag: String): Int {
     val t = tag.lowercase()
     return when {
-        "c2dm" in t || "gcm" in t || "fcm" in t -> "Powiadomienia push (Google)"
-        "firebase" in t -> "Obsługa powiadomień (Firebase)"
-        "notificationmanagerservice" in t -> "Wyświetlanie powiadomienia"
-        "*launch*" in t -> "Uruchamianie aplikacji"
-        "windowmanager" in t -> "Utrzymanie ekranu"
-        "audiomix" in t || "audio" in t -> "Odtwarzanie dźwięku"
-        "*job*" in t || "jobscheduler" in t -> "Zadanie w tle"
-        "*sync*" in t || "sync" in t -> "Synchronizacja"
-        "*alarm*" in t || "alarm" in t -> "Alarm"
-        "location" in t || "gps" in t -> "Lokalizacja"
-        "wifi" in t || "network" in t || "socket" in t -> "Połączenie sieciowe"
-        else -> "Wakelock aplikacji"
+        "c2dm" in t || "gcm" in t || "fcm" in t -> R.string.wl_push
+        "firebase" in t -> R.string.wl_firebase
+        "notificationmanagerservice" in t -> R.string.wl_notification
+        "*launch*" in t -> R.string.wl_launch
+        "windowmanager" in t -> R.string.wl_window
+        "audiomix" in t || "audio" in t -> R.string.wl_audio
+        "*job*" in t || "jobscheduler" in t -> R.string.wl_job
+        "*sync*" in t || "sync" in t -> R.string.wl_sync
+        "*alarm*" in t || "alarm" in t -> R.string.wl_alarm
+        "location" in t || "gps" in t -> R.string.wl_location
+        "wifi" in t || "network" in t || "socket" in t -> R.string.wl_network
+        else -> R.string.wl_generic
     }
 }

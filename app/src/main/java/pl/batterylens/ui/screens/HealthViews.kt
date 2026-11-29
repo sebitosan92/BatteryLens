@@ -27,7 +27,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val plLocale = Locale.forLanguageTag("pl")
+private val plLocale = Locale.getDefault()
 
 /** Kondycja baterii w czasie (dzienne punkty) i nawyki ładowania. */
 @Composable

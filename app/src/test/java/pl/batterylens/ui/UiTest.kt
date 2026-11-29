@@ -24,7 +24,7 @@ import pl.batterylens.ui.theme.DrainLevel
 
 /** Testy UI kluczowych elementów i czytelności tekstów (Compose na Robolectric). */
 @RunWith(AndroidJUnit4::class)
-@Config(application = Application::class)
+@Config(application = Application::class, qualifiers = "pl")
 class UiTest {
     @get:Rule val rule = createComposeRule()
 
@@ -67,5 +67,20 @@ class UiTest {
         assertEquals("wyłączona", valueLabel(c, Kind.PACKAGE, "pl.x", "disable-user"))
         assertEquals("30 s", valueLabel(c, Kind.SCREEN, "system/screen_off_timeout", "30000"))
         assertEquals("standardowa", valueLabel(c, Kind.SCREEN, "secure/refresh_rate_mode", "0"))
+    }
+}
+
+/** Wersja angielska: te same opisy po angielsku, bez polskich słów i surowych kodów. */
+@RunWith(AndroidJUnit4::class)
+@Config(application = Application::class, qualifiers = "en")
+class UiEnglishTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun englishDescriptions() {
+        rule.setContent { BatteryLensTheme { Text(describe(Action(pl.batterylens.domain.Kind.SCREEN, "system/screen_off_timeout", "30000"))) } }
+        rule.onNodeWithText("Screen timeout → 30 s").assertExists()
+        val c = ApplicationProvider.getApplicationContext<Application>()
+        assertEquals("Rare", valueLabel(c, pl.batterylens.domain.Kind.BUCKET, "pl.x", "40"))
+        assertEquals("Balanced", c.getString(pl.batterylens.domain.profileLabel("Zrównoważony")))
     }
 }

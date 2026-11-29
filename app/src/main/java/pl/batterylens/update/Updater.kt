@@ -32,15 +32,15 @@ object Updater {
     val releasesPage = "https://github.com/${BuildConfig.UPDATE_REPO}/releases"
 
     /** Najnowsze wydanie albo null, gdy repozytorium nie ma jeszcze wydań. */
-    suspend fun latest(): Release? = withContext(Dispatchers.IO) {
+    suspend fun latest(c: Context): Release? = withContext(Dispatchers.IO) {
         val conn = open(URL("https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases/latest"))
         conn.setRequestProperty("Accept", "application/vnd.github+json")
         try {
             when (val code = conn.responseCode) {
                 404 -> null
                 200 -> parseRelease(conn.inputStream.bufferedReader().use { it.readText() })
-                403, 429 -> throw IOException("GitHub chwilowo ogranicza zapytania. Spróbuj za kilka minut.")
-                else -> throw IOException("GitHub odpowiedział kodem $code.")
+                403, 429 -> throw IOException(c.getString(pl.batterylens.R.string.upd_rate_limited))
+                else -> throw IOException(c.getString(pl.batterylens.R.string.upd_http, code))
             }
         } finally { conn.disconnect() }
     }
@@ -51,16 +51,16 @@ object Updater {
         val target = File(dir, "BatteryLens-${r.version}.apk")
         val conn = open(URL(r.apkUrl))
         try {
-            if (conn.responseCode != 200) throw IOException("Pobieranie nie powiodło się (kod ${conn.responseCode}).")
-            check(conn.url.host in allowedHosts) { "Nieoczekiwany serwer pobierania: ${conn.url.host}" }
+            if (conn.responseCode != 200) throw IOException(c.getString(pl.batterylens.R.string.upd_download_failed, conn.responseCode))
+            check(conn.url.host in allowedHosts) { c.getString(pl.batterylens.R.string.upd_bad_host, conn.url.host) }
             val total = conn.contentLengthLong.takeIf { it > 0 } ?: r.size
-            if (total > MAX_APK) throw IOException("Plik aktualizacji jest zbyt duży.")
+            if (total > MAX_APK) throw IOException(c.getString(pl.batterylens.R.string.upd_too_big))
             conn.inputStream.use { input -> target.outputStream().use { out ->
                 val buf = ByteArray(64 * 1024); var done = 0L
                 while (true) {
                     coroutineContext.ensureActive()
                     val n = input.read(buf); if (n < 0) break
-                    done += n; if (done > MAX_APK) throw IOException("Plik aktualizacji jest zbyt duży.")
+                    done += n; if (done > MAX_APK) throw IOException(c.getString(pl.batterylens.R.string.upd_too_big))
                     out.write(buf, 0, n)
                     if (total > 0) progress((done.toFloat() / total).coerceAtMost(1f))
                 }
@@ -77,11 +77,11 @@ object Updater {
         val pm = c.packageManager
         val flags = PackageManager.GET_SIGNING_CERTIFICATES
         val archive = pm.getPackageArchiveInfo(apk.path, PackageManager.PackageInfoFlags.of(flags.toLong()))
-            ?: error("Pobrany plik nie jest poprawnym APK.")
+            ?: error(c.getString(pl.batterylens.R.string.upd_not_apk))
         val installed = pm.getPackageInfo(c.packageName, PackageManager.PackageInfoFlags.of(flags.toLong()))
-        check(archive.packageName == c.packageName) { "Plik zawiera inną aplikację (${archive.packageName})." }
-        check(archive.longVersionCode > installed.longVersionCode) { "Pobrana wersja nie jest nowsza od zainstalowanej." }
-        check(signers(archive) == signers(installed)) { "Podpis aktualizacji nie zgadza się z zainstalowaną aplikacją." }
+        check(archive.packageName == c.packageName) { c.getString(pl.batterylens.R.string.upd_other_app, archive.packageName) }
+        check(archive.longVersionCode > installed.longVersionCode) { c.getString(pl.batterylens.R.string.upd_not_newer) }
+        check(signers(archive) == signers(installed)) { c.getString(pl.batterylens.R.string.upd_bad_signature) }
     }
 
     private fun signers(p: PackageInfo): Set<String> =
@@ -105,7 +105,7 @@ object Updater {
     }
 
     private fun open(url: URL): HttpURLConnection {
-        require(url.protocol == "https" && url.host in allowedHosts) { "Niedozwolony adres aktualizacji." }
+        require(url.protocol == "https" && url.host in allowedHosts) { "Disallowed update URL" }
         return (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000; readTimeout = 20_000
             instanceFollowRedirects = true

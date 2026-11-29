@@ -23,7 +23,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val pl = Locale.forLanguageTag("pl")
+private val pl = Locale.getDefault()
 
 /** Raporty: ostatnia noc, dziś na tle wczoraj, ostatnie 7 dni. Najważniejsze wnioski na górze. */
 @Composable

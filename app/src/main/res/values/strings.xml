@@ -1,5 +1,5 @@
 <resources>
-  <string name="app_name">BatteryLens</string>
+  <string name="app_name" translatable="false">BatteryLens</string>
   <string name="widget_empty">Włącz monitor w aplikacji, aby zobaczyć pomiary</string>
   <string name="widget_profile">Profil</string>
   <string name="widget_description">Poziom baterii, moc, temperatura i szacowany czas pracy</string>
@@ -7,7 +7,7 @@
   <string name="alerts_channel">Alerty baterii</string>
   <string name="ui_eksport_csv">Eksport CSV</string>
   <string name="ui_eksport_json">Eksport JSON</string>
-  <string name="ui_brak_probek_w_tym_okresie_wlacz_monitor_w_zakladce_pomiary">Brak próbek w tym okresie. Włącz monitor w zakładce Pomiary.</string>
+  <string name="ui_brak_probek_w_tym_okresie_wlacz_monitor_w_zakladce_pomiary">Brak pomiarów w tym okresie. Włącz monitor na Pulpicie.</string>
   <string name="ui_podlacz_shizuku_i_zbierz_dwa_odczyty_monitora_w_odstepie_15_mi">Dane pojawią się po dwóch godzinnych odczytach monitora przy połączonym Shizuku.</string>
   <string name="ui_pobor_telefonu_podczas_uzywania_aplikacji">Pobór telefonu podczas używania aplikacji</string>
   <string name="ui_kalibracja_pradu_wymaga_zmiany_licznika_ladunku_pozostaw_monit">Kalibracja prądu wymaga zmiany licznika ładunku. Pozostaw monitor włączony podczas ładowania i rozładowania.</string>
@@ -580,4 +580,76 @@
   <string name="ob_shizuku_body">Odblokowuje zużycie aplikacji, raport nocy i optymalizację jednym dotknięciem, bez roota. Możesz to zrobić później w Więcej → Dostęp.</string>
   <string name="ob_monitor_title">Monitor baterii</string>
   <string name="ob_monitor_body">Zbiera pomiary w tle: częściej przy włączonym ekranie, rzadko podczas snu. Z nich powstają wykresy, raporty i sugestie.</string>
+
+  <!-- Komunikaty (przeniesione z kodu) -->
+  <string name="err_package_not_found">Nie znaleziono pakietu „%1$s”.</string>
+  <string name="err_owner_profile">Zarządzanie aplikacjami wymaga głównego profilu użytkownika.</string>
+  <string name="err_protected">Ta aplikacja jest chroniona.</string>
+  <string name="err_setting_value">Ustawienie ma nieobsługiwaną wartość.</string>
+  <string name="err_unknown_state">Nie udało się odczytać obecnego stanu.</string>
+  <string name="err_not_confirmed">System nie potwierdził zmiany.</string>
+  <string name="err_state_changed">Ustawienie zmieniło się od czasu tej zmiany.</string>
+  <string name="err_restore_not_confirmed">System nie potwierdził przywrócenia.</string>
+  <string name="err_shizuku_unavailable">Uruchom Shizuku i zezwól BatteryLens na dostęp.</string>
+  <string name="err_shizuku_timeout">Shizuku nie odpowiada. Otwórz Shizuku i sprawdź, czy usługa działa.</string>
+  <string name="err_generic">Operacja nie powiodła się</string>
+  <string name="err_no_screen">Ten ekran ustawień nie jest dostępny na tym telefonie</string>
+  <plurals name="exported_samples">
+    <item quantity="one">Zapisano %d próbkę</item>
+    <item quantity="few">Zapisano %d próbki</item>
+    <item quantity="many">Zapisano %d próbek</item>
+    <item quantity="other">Zapisano %d próbek</item>
+  </plurals>
+  <string name="mon_starting">Uruchamianie pomiaru</string>
+  <string name="mon_doze_failed">Nie udało się wyłączyć wymuszonego głębokiego snu</string>
+  <string name="mon_rule_skipped">Reguła pominięta</string>
+  <string name="mon_gap_title">Przerwa w pomiarach</string>
+  <string name="mon_gap_body">Otwórz BatteryLens, aby wznowić monitor.</string>
+  <string name="upd_no_connection">Brak połączenia z GitHubem.</string>
+  <string name="upd_failed">Aktualizacja nie powiodła się.</string>
+  <string name="upd_snackbar">Dostępna BatteryLens %1$s · Więcej → Ustawienia</string>
+  <string name="upd_install_aborted">Instalacja przerwana (status %1$d).</string>
+  <string name="upd_rate_limited">GitHub chwilowo ogranicza zapytania. Spróbuj za kilka minut.</string>
+  <string name="upd_http">GitHub odpowiedział kodem %1$d.</string>
+  <string name="upd_download_failed">Pobieranie nie powiodło się (kod %1$d).</string>
+  <string name="upd_bad_host">Nieoczekiwany serwer pobierania: %1$s</string>
+  <string name="upd_too_big">Plik aktualizacji jest zbyt duży.</string>
+  <string name="upd_not_apk">Pobrany plik nie jest poprawnym APK.</string>
+  <string name="upd_other_app">Plik zawiera inną aplikację (%1$s).</string>
+  <string name="upd_not_newer">Pobrana wersja nie jest nowsza od zainstalowanej.</string>
+  <string name="upd_bad_signature">Podpis aktualizacji nie zgadza się z zainstalowaną aplikacją.</string>
+  <string name="dg_unknown">Nieznany układ raportu. Fragment:</string>
+  <!-- Profile -->
+  <string name="profile_balanced">Zrównoważony</string>
+  <string name="profile_max">Maks. oszczędzanie</string>
+  <string name="profile_gaming">Gaming</string>
+  <string name="profile_travel">Podróż</string>
+  <string name="profile_night">Noc</string>
+  <!-- Rozbicie zużycia -->
+  <string name="bd_screen">Ekran</string>
+  <string name="bd_cpu">Procesor (aplikacja + system)</string>
+  <string name="bd_cpu_top">Procesor, aplikacja otwarta</string>
+  <string name="bd_cpu_fg">Procesor, na pierwszym planie</string>
+  <string name="bd_cpu_bg">Procesor, w tle</string>
+  <string name="bd_cpu_fgs">Procesor, usługa w tle</string>
+  <string name="bd_alarms">Alarmy wybudzające</string>
+  <string name="bd_job">Zadanie w tle</string>
+  <string name="bd_sync">Synchronizacja</string>
+  <string name="bd_gps">GPS</string>
+  <string name="bd_sensor">Czujnik %1$s</string>
+  <string name="bd_cell">Sieć komórkowa</string>
+  <string name="bd_wifi">Wi-Fi</string>
+  <string name="bd_bt">Bluetooth</string>
+  <string name="wl_push">Powiadomienia push (Google)</string>
+  <string name="wl_firebase">Obsługa powiadomień (Firebase)</string>
+  <string name="wl_notification">Wyświetlanie powiadomienia</string>
+  <string name="wl_launch">Uruchamianie aplikacji</string>
+  <string name="wl_window">Utrzymanie ekranu</string>
+  <string name="wl_audio">Odtwarzanie dźwięku</string>
+  <string name="wl_job">Zadanie w tle</string>
+  <string name="wl_sync">Synchronizacja</string>
+  <string name="wl_alarm">Alarm</string>
+  <string name="wl_location">Lokalizacja</string>
+  <string name="wl_network">Połączenie sieciowe</string>
+  <string name="wl_generic">Wakelock aplikacji</string>
 </resources>

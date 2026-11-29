@@ -43,6 +43,8 @@ android {
         }
     }
     buildFeatures { compose = true; aidl = true; buildConfig = true }
+    // Wybór języka aplikacji w ustawieniach systemu (polski domyślny, angielski).
+    androidResources { generateLocaleConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

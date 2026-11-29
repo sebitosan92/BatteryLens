@@ -6,9 +6,11 @@ import pl.batterylens.ui.screens.breakdown
 import pl.batterylens.ui.screens.formatBytes
 import pl.batterylens.ui.screens.formatMs
 import pl.batterylens.ui.screens.wakelockName
+import pl.batterylens.R
 
 /** Rozbicie zużycia aplikacji ma być czytelne: bez zer, z jednostkami i nazwami zamiast surowych tagów. */
 class BreakdownTest {
+    @org.junit.Before fun polish() { java.util.Locale.setDefault(java.util.Locale.forLanguageTag("pl")) }
     @Test fun formatsUnits() {
         assertEquals("984 ms", formatMs(984))
         assertEquals("12 min", formatMs(12 * 60_000L + 5_000))
@@ -23,8 +25,8 @@ class BreakdownTest {
             "Sieć RX/TX [B] · komórkowa 336780964/8258893, Wi-Fi 0/0, Bluetooth 0/0",
             "CPU użytkownik / jądro · 20 / 12 ms",
         ))
-        assertEquals(listOf("Ekran", "Sieć komórkowa", "CPU", "Powiadomienia push (Google)"), items.map { it.title })
-        assertFalse(items.any { it.title.contains("RX/TX") || it.value == "0 ms" })
+        assertEquals(listOf(R.string.bd_screen, R.string.bd_cell, R.string.bd_cpu, R.string.wl_push), items.map { it.title })
+        assertFalse(items.any { it.value == "0 ms" })
         assertEquals("984 ms", items.last().value)
     }
     @Test fun onlyTopFiveWakelocks() {
@@ -33,7 +35,7 @@ class BreakdownTest {
         assertEquals("8,0 s", items.first().value)
     }
     @Test fun knownWakelockNames() {
-        assertEquals("Wyświetlanie powiadomienia", wakelockName("NotificationManagerService:post:com.x"))
-        assertEquals("Wakelock aplikacji", wakelockName("custom_tag_42"))
+        assertEquals(R.string.wl_notification, wakelockName("NotificationManagerService:post:com.x"))
+        assertEquals(R.string.wl_generic, wakelockName("custom_tag_42"))
     }
 }

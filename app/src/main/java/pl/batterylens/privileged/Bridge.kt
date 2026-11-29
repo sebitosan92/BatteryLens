@@ -70,8 +70,9 @@ class ShellService : IShell.Stub() {
 }
 
 interface PrivilegedExecutor { suspend fun run(vararg args:String):String }
-object Unavailable : PrivilegedExecutor {
-    override suspend fun run(vararg args:String):String = error("Uruchom Shizuku i zezwól BatteryLens na dostęp.")
+/** Brak Shizuku: każde polecenie kończy się czytelnym błędem. */
+class Unavailable(private val c:Context) : PrivilegedExecutor {
+    override suspend fun run(vararg args:String):String = error(c.getString(pl.batterylens.R.string.err_shizuku_unavailable))
 }
 class Bridge(private val c:Context):PrivilegedExecutor {
     val available get()=runCatching { Shizuku.pingBinder() && Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED }.getOrDefault(false)
@@ -93,7 +94,7 @@ class Bridge(private val c:Context):PrivilegedExecutor {
         Shizuku.bindUserService(config,conn)
         // withTimeout rzuca CancellationException, które wcześniej było po cichu połykane przez wywołujących.
         return withTimeoutOrNull(6000){ready.await()}?.also { remote=it }
-            ?: error("Shizuku nie odpowiada. Otwórz Shizuku i sprawdź, czy usługa działa.")
+            ?: error(c.getString(pl.batterylens.R.string.err_shizuku_timeout))
     }
     /**
      * Jedyne miejsce wykonywania poleceń uprzywilejowanych: allowlista (w procesie Shizuku), limit czasu,
@@ -104,7 +105,7 @@ class Bridge(private val c:Context):PrivilegedExecutor {
             val start=System.currentTimeMillis()
             var code:Int?=null
             try {
-                if(!available) return@withLock Unavailable.run(*args)
+                if(!available) return@withLock Unavailable(c).run(*args)
                 val service=connect()
                 val file=File.createTempFile("diagnostyka-",null,c.cacheDir)
                 try {

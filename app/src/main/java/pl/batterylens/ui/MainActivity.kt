@@ -52,7 +52,7 @@ class MainActivity:ComponentActivity(){
     }
     override fun onDestroy(){Shizuku.removeRequestPermissionResultListener(permission);Shizuku.removeBinderReceivedListener(binder);Shizuku.removeBinderDeadListener(death);super.onDestroy()}
     fun open(vararg intents:Intent){
-        if(intents.none { runCatching { startActivity(it) }.isSuccess }) vm.message.value="Brak dostępnego ekranu ustawień"
+        if(intents.none { runCatching { startActivity(it) }.isSuccess }) vm.message.value=getString(R.string.err_no_screen)
     }
     fun care(type:Int){
         val links=listOf("com.samsung.android.lool","com.samsung.android.sm.devicecare").map {

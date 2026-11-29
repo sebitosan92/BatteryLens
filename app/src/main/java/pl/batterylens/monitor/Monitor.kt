@@ -100,7 +100,7 @@ class Monitor:Service() {
     override fun onBind(i:Intent?):IBinder?=null
     override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int {
         val manager=channels()
-        startForeground(1,notice("monitor","BatteryLens","Uruchamianie pomiaru"))
+        startForeground(1,notice("monitor",getString(pl.batterylens.R.string.app_name),getString(pl.batterylens.R.string.mon_starting)))
         Monitor.running=true
         meta.edit().putBoolean("enabled",true).apply()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("monitor",ExistingPeriodicWorkPolicy.UPDATE,
@@ -130,7 +130,7 @@ class Monitor:Service() {
                         meta.edit().putLong("beat",v.time).putString("summary",v.summary()).putString("profile",name)
                             .putInt("level",v.level ?: -1).putFloat("mw",v.mw?.toFloat() ?: Float.NaN).putFloat("temp",v.temp?.toFloat() ?: Float.NaN).apply()
                         if(v.screen) runCatching { android.service.quicksettings.TileService.requestListeningState(this@Monitor,ComponentName(this@Monitor,LensTile::class.java)) }
-                        manager.notify(1,notice("monitor",v.summary(),name))
+                        manager.notify(1,notice("monitor",v.summary(),getString(pl.batterylens.domain.profileLabel(name))))
                     }
                     if(v.screen && !wasScreen) runCatching { LensWidget().updateAll(this@Monitor) }
                     wasScreen=v.screen
@@ -154,7 +154,7 @@ class Monitor:Service() {
                     if((v.screen || v.charging) && meta.getBoolean("forcedIdle",false) && lens.bridge.available) {
                         runCatching { controls.apply(Action(Kind.DOZE,"urządzenie","unforce")) }
                             .onSuccess { meta.edit().putBoolean("forcedIdle",false).apply() }
-                            .onFailure { manager.notify(3,notice("alerts","Nie zdjęto wymuszonego Doze",it.message.orEmpty())) }
+                            .onFailure { manager.notify(3,notice("alerts",getString(pl.batterylens.R.string.mon_doze_failed),it.message.orEmpty())) }
                     }
                     if(base.automatic && lens.bridge.available) {
                         val actions=mutableListOf<Action>()
@@ -166,7 +166,7 @@ class Monitor:Service() {
                         for(a in actions) runCatching { controls.apply(a) }.onSuccess {
                             if(a.kind==Kind.DOZE && a.value=="force-idle") meta.edit().putBoolean("forcedIdle",true).apply()
                         }.onFailure {
-                            manager.notify(3,notice("alerts","Reguła pominięta",it.message.orEmpty()))
+                            manager.notify(3,notice("alerts",getString(pl.batterylens.R.string.mon_rule_skipped),it.message.orEmpty()))
                         }
                     }
                     triggers=now
@@ -209,7 +209,7 @@ class Watchdog(c:Context,p:WorkerParameters):CoroutineWorker(c,p) {
         if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>20*60_000) {
             // Aplikacja z wyjątkiem od optymalizacji może wznowić usługę z tła; inaczej prosimy o otwarcie aplikacji.
             val restarted=runCatching { c.startForegroundService(Intent(c,Monitor::class.java)) }.isSuccess
-            if(!restarted) c.channels().notify(2,c.notice("alerts","Przerwa w pomiarach","Otwórz BatteryLens, aby wznowić monitor."))
+            if(!restarted) c.channels().notify(2,c.notice("alerts",c.getString(pl.batterylens.R.string.mon_gap_title),c.getString(pl.batterylens.R.string.mon_gap_body)))
         }
         return Result.success()
     }

@@ -7,6 +7,12 @@ import pl.batterylens.preferences
 import org.json.JSONObject
 
 val profileNames=listOf("Zrównoważony","Maks. oszczędzanie","Gaming","Podróż","Noc")
+/** Nazwa profilu do wyświetlenia (klucze zapisu pozostają stałe, niezależne od języka). */
+fun profileLabel(name:String):Int = when(name) {
+    "Maks. oszczędzanie" -> pl.batterylens.R.string.profile_max; "Gaming" -> pl.batterylens.R.string.profile_gaming
+    "Podróż" -> pl.batterylens.R.string.profile_travel; "Noc" -> pl.batterylens.R.string.profile_night
+    else -> pl.batterylens.R.string.profile_balanced
+}
 data class Profile(val threshold:Int,val timeout:Int,val hz:Int,val hot:Int=40,val limit:Int=85,
     val nightStart:Int=22,val nightEnd:Int=7,val targets:String="",val idle:Boolean=false,val automatic:Boolean=false)
 class Profiles(private val c:Context) {

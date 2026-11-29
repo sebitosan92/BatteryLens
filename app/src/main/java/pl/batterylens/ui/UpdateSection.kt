@@ -35,13 +35,13 @@ class UpdateController(private val model: LensModel) {
 
     fun check(silent: Boolean = false) = model.task {
         if (!silent) state.value = UpdateState.Checking
-        val release = runCatching { Updater.latest() }.getOrElse {
-            if (!silent) state.value = UpdateState.Error(it.message ?: "Brak połączenia z GitHubem.")
+        val release = runCatching { Updater.latest(model.app) }.getOrElse {
+            if (!silent) state.value = UpdateState.Error(it.message ?: model.app.getString(pl.batterylens.R.string.upd_no_connection))
             return@task
         }
         model.app.getSharedPreferences("aktualizacje", 0).edit().putLong("sprawdzono", System.currentTimeMillis()).apply()
         state.value = if (release != null && isNewer(release.version, BuildConfig.VERSION_NAME)) {
-            if (silent) model.message.value = "Dostępna BatteryLens ${release.version} · Więcej → Ustawienia"
+            if (silent) model.message.value = model.app.getString(pl.batterylens.R.string.upd_snackbar, release.version)
             UpdateState.Available(release)
         } else if (silent) state.value else UpdateState.UpToDate
     }
@@ -60,7 +60,7 @@ class UpdateController(private val model: LensModel) {
             state.value = UpdateState.Installing(release)
             Updater.install(model.app, apk)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Exception) { state.value = UpdateState.Error(e.message ?: "Aktualizacja nie powiodła się.", release) }
+        catch (e: Exception) { state.value = UpdateState.Error(e.message ?: model.app.getString(pl.batterylens.R.string.upd_failed), release) }
     }
 }
 

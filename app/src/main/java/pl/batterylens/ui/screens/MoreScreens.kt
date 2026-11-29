@@ -56,7 +56,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val stamp = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.forLanguageTag("pl"))
+private val stamp = DateTimeFormatter.ofPattern("d MMM, HH:mm", Locale.getDefault())
 private fun Long.stampText() = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).format(stamp)
 
 /** Nagłówek podstrony z przyciskiem wstecz. */
@@ -365,7 +365,7 @@ fun HardwareScreen(vm: LensModel, full: Boolean, inset: PaddingValues, back: () 
                     "jobscheduler" to R.string.dg_jobs, "thermalservice" to R.string.dg_thermal).forEachIndexed { i, (svc, label) ->
                     if (i > 0) RowDivider()
                     ActionRow(R.drawable.ic_memory, stringResource(label), null) {
-                        scope.launch { output = runCatching { diagnosticSummary(svc, c.lens.bridge.run("dumpsys", svc)) }.getOrElse { it.message.orEmpty() } }
+                        scope.launch { output = runCatching { diagnosticSummary(svc, c.lens.bridge.run("dumpsys", svc), res.getString(R.string.dg_unknown)) }.getOrElse { it.message.orEmpty() } }
                     }
                 }
             }

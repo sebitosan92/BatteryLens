@@ -31,6 +31,7 @@ import pl.batterylens.R
 import pl.batterylens.domain.Action
 import pl.batterylens.domain.Profile
 import pl.batterylens.domain.profileNames
+import pl.batterylens.domain.profileLabel
 import pl.batterylens.ui.LensModel
 import pl.batterylens.ui.components.*
 import pl.batterylens.ui.theme.*
@@ -98,7 +99,7 @@ fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo:
                                 if (name == active) Badge(stringResource(R.string.pr_active), MaterialTheme.colorScheme.primary)
                             }
                             Spacer(Modifier.height(Spacing.md))
-                            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, minLines = 2)
+                            Text(stringResource(profileLabel(name)), style = MaterialTheme.typography.titleMedium, maxLines = 2, minLines = 2)
                             if (s != null) Text(stringResource(R.string.pr_card_summary, s.hz, s.timeout / 1000, s.threshold),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -111,7 +112,7 @@ fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo:
                     Spacer(Modifier.height(Spacing.md))
                     FilledTonalButton({ scope.launch { vm.profiles.select(editing); active = editing
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm); vm.message.value = res.getString(R.string.pr_activated, editing) } },
-                        Modifier.fillMaxWidth().heightIn(min = Size.touch)) { Text(stringResource(R.string.pr_set_active, editing)) }
+                        Modifier.fillMaxWidth().heightIn(min = Size.touch)) { Text(stringResource(R.string.pr_set_active, stringResource(profileLabel(editing)))) }
                 }
 
                 // Główny przełącznik automatyzacji.
@@ -225,7 +226,7 @@ fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo:
                             require(!vm.controls.protected(it) && vm.controls.appInfo(it).flags and ApplicationInfo.FLAG_SYSTEM == 0) { res.getString(R.string.pr_bad_target, it) }
                         }
                         vm.profiles.save(name, draft); saved = draft; summaries[name] = draft
-                        vm.message.value = res.getString(R.string.pr_saved, name)
+                        vm.message.value = res.getString(R.string.pr_saved, res.getString(profileLabel(name)))
                     }
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 }, Modifier.weight(1f).heightIn(min = Size.touch + Spacing.sm), enabled = dirty, shape = RoundedCornerShape(Radius.pill)) {
@@ -236,7 +237,7 @@ fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo:
     }
 
     preview?.let { list ->
-        OptimizeSheet(list, editing, onDismiss = { preview = null }) {
+        OptimizeSheet(list, stringResource(profileLabel(editing)), onDismiss = { preview = null }) {
             preview = null
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             vm.task {

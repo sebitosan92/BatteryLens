@@ -81,7 +81,7 @@ fun HomeMock(data: MockData, modifier: Modifier = Modifier) {
     }
 }
 
-private fun fmt(v: Double, digits: Int) = String.format(Locale.forLanguageTag("pl"), "%.${digits}f", v)
+private fun fmt(v: Double, digits: Int) = String.format(Locale.getDefault(), "%.${digits}f", v)
 
 private val sample = MockData(72, -486.0, -1880.0, 31.4, false)
 

@@ -37,7 +37,7 @@ private enum class Metric(val label: Int, val unit: String) {
     Level(R.string.an_level, "%"), Power(R.string.an_power, "W"), Temp(R.string.an_temp, "°C")
 }
 private val ranges = listOf(1 to R.string.an_24h, 7 to R.string.an_7d, 30 to R.string.an_30d)
-private val plLocale = Locale.forLanguageTag("pl")
+private val plLocale = Locale.getDefault()
 private val hourFmt = DateTimeFormatter.ofPattern("HH:mm", plLocale)
 private val dayFmt = DateTimeFormatter.ofPattern("d MMM", plLocale)
 private val fullFmt = DateTimeFormatter.ofPattern("d MMM, HH:mm", plLocale)
@@ -81,7 +81,7 @@ fun AnalysisScreen(vm: LensModel, full: Boolean, inset: PaddingValues) {
             Spacer(Modifier.height(Spacing.xl)); LinearProgressIndicator(Modifier.fillMaxWidth())
         } else if (data.isEmpty()) {
             Spacer(Modifier.height(Spacing.xl))
-            Text(stringResource(R.string.ui_brak_probek_w_tym_okresie_wlacz_monitor_w_zakladce_pomiary).replace("Pomiary", "Pulpit"),
+            Text(stringResource(R.string.ui_brak_probek_w_tym_okresie_wlacz_monitor_w_zakladce_pomiary),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             val segments = remember(data) { data.zipWithNext().filter { (a, b2) -> b2.time - a.time in 1..120_000 && a.screen == b2.screen && a.charging == b2.charging } }

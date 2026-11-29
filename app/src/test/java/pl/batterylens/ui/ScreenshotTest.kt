@@ -22,7 +22,7 @@ import pl.batterylens.ui.theme.*
  * Nagranie wzorców: `gradlew recordRoborazziDebug`, porównanie: `gradlew verifyRoborazziDebug`.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(application = Application::class, qualifiers = "w412dp-h915dp-xxhdpi")
+@Config(application = Application::class, qualifiers = "pl-w412dp-h915dp-xxhdpi")
 class ScreenshotTest {
     private val discharging = MockData(72, -486.0, -1880.0, 31.4, false)
     private val charging = MockData(54, 1890.0, 7950.0, 36.8, true)

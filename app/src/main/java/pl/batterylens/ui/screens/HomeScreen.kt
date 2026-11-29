@@ -45,8 +45,8 @@ class HomeActions(
     val showUndo: (message: String, ids: List<Long>) -> Unit,
 )
 
-private val pl = Locale.forLanguageTag("pl")
-fun fmt(v: Double, digits: Int): String = String.format(pl, "%.${digits}f", v)
+/** Liczba z separatorem dziesiętnym zgodnym z językiem telefonu. */
+fun fmt(v: Double, digits: Int): String = String.format(Locale.getDefault(), "%.${digits}f", v)
 
 /** „3 h 25 min”, „45 min”, „2 d 4 h”. */
 fun duration(minutes: Long): String = when {
@@ -117,7 +117,7 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
         ) {
             Spacer(Modifier.height(Spacing.xxl))
             Text(stringResource(R.string.nav_home), style = MaterialTheme.typography.headlineLarge)
-            if (profileName.isNotEmpty()) Text(stringResource(R.string.home_profile, profileName),
+            if (profileName.isNotEmpty()) Text(stringResource(R.string.home_profile, stringResource(profileLabel(profileName))),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Spacing.md))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
@@ -262,7 +262,7 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
         }
     }
     preview?.let { list ->
-        OptimizeSheet(list, profileName, onDismiss = { preview = null }) {
+        OptimizeSheet(list, stringResource(profileLabel(profileName)), onDismiss = { preview = null }) {
             preview = null
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             vm.task {

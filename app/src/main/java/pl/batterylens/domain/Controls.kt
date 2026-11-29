@@ -27,7 +27,7 @@ class Controls(private val c:Context) {
     fun protect(pkg:String,on:Boolean){ prefs.edit().putBoolean(pkg,on).apply() }
     /** Czytelny błąd zamiast surowego NameNotFoundException, np. przy literówce w regułach. */
     fun appInfo(pkg:String):ApplicationInfo = try { c.packageManager.getApplicationInfo(pkg,0) }
-        catch(e:PackageManager.NameNotFoundException){ throw IllegalArgumentException("Nie znaleziono pakietu „$pkg”.") }
+        catch(e:PackageManager.NameNotFoundException){ throw IllegalArgumentException(c.getString(pl.batterylens.R.string.err_package_not_found,pkg)) }
     fun protected(pkg:String):Boolean {
         val info=appInfo(pkg)
         if(c.packageManager.getPackagesForUid(info.uid).orEmpty().size>1) return true
@@ -67,8 +67,8 @@ class Controls(private val c:Context) {
         return set
     }
     private fun packageGuard(a:Action) {
-        require(Process.myUserHandle()==android.os.UserHandle.getUserHandleForUid(0)) { "Obsługa pakietów wymaga profilu właściciela." }
-        check(!protected(a.target)) { "Pakiet chroniony" }
+        require(Process.myUserHandle()==android.os.UserHandle.getUserHandleForUid(0)) { c.getString(pl.batterylens.R.string.err_owner_profile) }
+        check(!protected(a.target)) { c.getString(pl.batterylens.R.string.err_protected) }
     }
     suspend fun discovered():Map<String,List<String>> {
         val result=mutableMapOf<String,List<String>>()
@@ -83,11 +83,11 @@ class Controls(private val c:Context) {
     }
     private suspend fun read(a:Action):String? = when(a.kind) {
         Kind.SCREEN -> shell.run("settings","get",a.target.substringBefore('/'),a.target.substringAfter('/')).also {
-            require(it.toDoubleOrNull()!=null) { "Brak obsługiwanej wartości ustawienia" }
+            require(it.toDoubleOrNull()!=null) { c.getString(pl.batterylens.R.string.err_setting_value) }
         }
         Kind.RESTRICT -> shell.run("cmd","appops","get","--user","0",a.target,"RUN_ANY_IN_BACKGROUND").let {
             Regex("RUN_ANY_IN_BACKGROUND: (default|allow|deny|ignore|foreground)\\b").find(it)?.groupValues?.get(1)
-                ?: if(it.contains("No operations")) "default" else error("Nieznany stan AppOps")
+                ?: if(it.contains("No operations")) "default" else error(c.getString(pl.batterylens.R.string.err_unknown_state))
         }
         Kind.BUCKET -> shell.run("am","get-standby-bucket","--user","0",a.target).also { require(it in listOf("5","10","20","30","40","45","50")) }
         Kind.PACKAGE -> when(c.packageManager.getApplicationEnabledSetting(a.target)) {
@@ -97,14 +97,14 @@ class Controls(private val c:Context) {
             // Stany ustawione poza BatteryLens: odczyt nie może się wywracać, cofnięcie do nich jest blokowane przez allowlistę.
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED -> "disable"
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> "disable-until-used"
-            else -> error("Nieobsługiwany stan pakietu")
+            else -> error(c.getString(pl.batterylens.R.string.err_unknown_state))
         }
         Kind.DOZE -> when(shell.run("cmd","deviceidle","get","force").lowercase()) {
-            "true","1" -> "force-idle"; "false","0" -> "unforce"; else -> error("Nieznany stan Doze")
+            "true","1" -> "force-idle"; "false","0" -> "unforce"; else -> error(c.getString(pl.batterylens.R.string.err_unknown_state))
         }
         Kind.GRANT -> if(c.checkSelfPermission("android.permission."+a.target)==PackageManager.PERMISSION_GRANTED) "grant" else "revoke"
         Kind.STOP -> null
-        else -> error("Nieznana akcja")
+        else -> error(c.getString(pl.batterylens.R.string.err_unknown_state))
     }
     private suspend fun write(a:Action,v:String) {
         when(a.kind) {
@@ -127,7 +127,7 @@ class Controls(private val c:Context) {
         val id=dao.log(Change(time=System.currentTimeMillis(),kind=a.kind,target=a.target,previous=previous,value=a.value,state=ChangeState.PENDING))
         try {
             write(a,a.value)
-            check(previous==null || read(a)==expected(a)) { "System nie potwierdził zmiany" }
+            check(previous==null || read(a)==expected(a)) { c.getString(pl.batterylens.R.string.err_not_confirmed) }
             dao.mark(id,ChangeState.DONE)
             id
         }
@@ -139,9 +139,9 @@ class Controls(private val c:Context) {
         if(a.kind in packageActions && previous in setOf("disable-user","ignore","45","50")) packageGuard(a)
         val current=read(a)
         val expected=expected(a)
-        check(current==expected || current==previous) { "Stan zmienił się od wykonania akcji" }
+        check(current==expected || current==previous) { c.getString(pl.batterylens.R.string.err_state_changed) }
         if(current!=previous) write(a,previous)
-        check(read(a)==previous) { "System nie potwierdził przywrócenia" }
+        check(read(a)==previous) { c.getString(pl.batterylens.R.string.err_restore_not_confirmed) }
         dao.mark(ch.id,ChangeState.UNDONE)
     }
     /** Aplikacje towarzyszące zegarkom i opaskom: ich ograniczenie zrywa połączenie z urządzeniem. */

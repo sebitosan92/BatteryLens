@@ -19,7 +19,7 @@ class InstallReceiver : BroadcastReceiver() {
             else -> {
                 val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
                 Log.w("BatteryLens", "Instalacja aktualizacji: status $status $msg")
-                UpdateEvents.failure.tryEmit(msg.ifBlank { "Instalacja przerwana (status $status)." })
+                UpdateEvents.failure.tryEmit(msg.ifBlank { c.getString(pl.batterylens.R.string.upd_install_aborted, status) })
             }
         }
     }

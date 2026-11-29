@@ -49,7 +49,7 @@ class LensWidget : GlanceAppWidget() {
         val runtime = last?.let { estimateRuntime(it, history) }?.let {
             context.getString(if (it.charging) R.string.home_full_in else R.string.home_left, duration(it.minutes))
         }
-        val data = WidgetData(last, runtime, meta.getString("profile", null) ?: context.getString(R.string.app_name),
+        val data = WidgetData(last, runtime, meta.getString("profile", null)?.let { context.getString(pl.batterylens.domain.profileLabel(it)) } ?: context.getString(R.string.app_name),
             meta.getBoolean("enabled", false))
         provideContent { GlanceTheme(widgetColors) { WidgetContent(context, data) } }
     }

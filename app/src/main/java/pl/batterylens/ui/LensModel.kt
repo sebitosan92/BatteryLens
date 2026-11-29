@@ -32,7 +32,7 @@ class LensModel(val app:Application):AndroidViewModel(app) {
     /** Ładuje listę tylko raz (lub po zmianie dostępu do Shizuku), a nie przy każdym wejściu na zakładkę. */
     fun ensureApps(full:Boolean){ if(loadedWithShizuku!=full) refresh() }
     fun task(block:suspend ()->Unit){ viewModelScope.launch(Dispatchers.IO) {
-        try { block() } catch(e:CancellationException){throw e} catch(e:Exception){ message.value=e.localizedMessage ?: "Operacja nie powiodła się" }
+        try { block() } catch(e:CancellationException){throw e} catch(e:Exception){ message.value=e.localizedMessage ?: app.getString(pl.batterylens.R.string.err_generic) }
     } }
     fun refresh()=task { loading.value=true; try { loadApps() } finally { loading.value=false } }
     private suspend fun loadApps() {
@@ -69,7 +69,7 @@ class LensModel(val app:Application):AndroidViewModel(app) {
             }
             if(json) w.write("]")
         }
-        message.value="Zapisano ${samples.size} próbek"
+        message.value=app.resources.getQuantityString(pl.batterylens.R.plurals.exported_samples,samples.size,samples.size)
     }
 }
 
