@@ -41,10 +41,10 @@ class Profiles(private val c:Context) {
                 "aod" -> "0"
                 else -> null
             }
-            if(value!=null) add(Action("Ekran",key,value))
+            if(value!=null) add(Action(Kind.SCREEN,key,value))
         }
         for(pkg in p.targets.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct())
-            if(!controls.protected(pkg) && controls.appInfo(pkg).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM==0) add(Action("Ograniczenie",pkg,"ignore"))
+            if(!controls.protected(pkg) && controls.appInfo(pkg).flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM==0) add(Action(Kind.RESTRICT,pkg,"ignore"))
     }
 }
 

@@ -108,7 +108,7 @@ class Monitor:Service() {
                     }
                     // Doze wymuszony przez monitor zdejmujemy po włączeniu ekranu lub podłączeniu ładowarki.
                     if((v.screen || v.charging) && meta.getBoolean("forcedIdle",false) && lens.bridge.available) {
-                        runCatching { controls.apply(Action("Doze","urządzenie","unforce")) }
+                        runCatching { controls.apply(Action(Kind.DOZE,"urządzenie","unforce")) }
                             .onSuccess { meta.edit().putBoolean("forcedIdle",false).apply() }
                             .onFailure { manager.notify(3,notice("alerts","Nie zdjęto wymuszonego Doze",it.message.orEmpty())) }
                     }
@@ -116,11 +116,11 @@ class Monitor:Service() {
                         val actions=mutableListOf<Action>()
                         if(changes.any { it in setOf("Niski poziom","Noc") }) actions+=profiles.plan(controls,p)
                         if("Ekran wyłączony" in changes && p.idle) {
-                            p.targets.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { actions+=Action("Zatrzymanie",it,"stop") }
-                            actions+=Action("Doze","urządzenie","force-idle")
+                            p.targets.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { actions+=Action(Kind.STOP,it,"stop") }
+                            actions+=Action(Kind.DOZE,"urządzenie","force-idle")
                         }
                         for(a in actions) runCatching { controls.apply(a) }.onSuccess {
-                            if(a.kind=="Doze" && a.value=="force-idle") meta.edit().putBoolean("forcedIdle",true).apply()
+                            if(a.kind==Kind.DOZE && a.value=="force-idle") meta.edit().putBoolean("forcedIdle",true).apply()
                         }.onFailure {
                             manager.notify(3,notice("alerts","Reguła pominięta",it.message.orEmpty()))
                         }
@@ -135,6 +135,8 @@ class Monitor:Service() {
                         val keep=AppSettings.retentionMs(this@Monitor)
                         lens.db.counters().prune(v.time-keep)
                         dao.prune(v.time-keep)
+                        lens.db.audit().prune(v.time-keep)
+                        runCatching { recordHealth(v.time) }
                         LensWidget().updateAll(this@Monitor)
                     }
                 } catch(e:CancellationException){throw e}
@@ -146,6 +148,14 @@ class Monitor:Service() {
     }
     override fun onDestroy(){ runCatching { unregisterReceiver(events) }; scope.cancel(); super.onDestroy() }
 }
+/** Zapisuje dzienny punkt kondycji baterii (mediana pojemności szacowanej z dzisiejszych próbek). */
+private suspend fun Context.recordHealth(now:Long) {
+    val zone=java.time.ZoneId.systemDefault()
+    val day=java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val samples=lens.db.ledger().history(day.atStartOfDay(zone).toInstant().toEpochMilli())
+    healthPoint(day.toEpochDay(),samples)?.let { lens.db.audit().health(it) }
+}
+
 class Watchdog(c:Context,p:WorkerParameters):CoroutineWorker(c,p) {
     override suspend fun doWork():Result {
         val c=applicationContext; val meta=c.getSharedPreferences("monitor",0)

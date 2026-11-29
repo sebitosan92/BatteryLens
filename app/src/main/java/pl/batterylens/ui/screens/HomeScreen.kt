@@ -255,7 +255,7 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
             restrict = null
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             vm.task {
-                val id = vm.controls.apply(Action("Ograniczenie", s.pkg, "ignore"))
+                val id = vm.controls.apply(Action(Kind.RESTRICT, s.pkg, "ignore"))
                 actions.showUndo(res.getString(if (id == null) R.string.act_already else R.string.act_done), listOfNotNull(id))
                 vm.refresh()
             }
@@ -294,7 +294,7 @@ fun describe(a: Action): String {
     val c = LocalContext.current
     val res = androidx.compose.ui.platform.LocalResources.current
     return when (a.kind) {
-        "Ekran" -> when (displaySettings[a.target.substringAfter('/')]?.role) {
+        Kind.SCREEN -> when (displaySettings[a.target.substringAfter('/')]?.role) {
             "rate" -> stringResource(R.string.opt_rate, a.value.substringBefore('.'))
             "rate_mode" -> stringResource(if (a.value == "1") R.string.opt_rate_adaptive else R.string.opt_rate_standard)
             "brightness" -> stringResource(R.string.opt_brightness, (a.value.toIntOrNull() ?: 0) * 100 / 255)
@@ -302,12 +302,12 @@ fun describe(a: Action): String {
             "aod" -> stringResource(if (a.value == "1") R.string.opt_aod_on else R.string.opt_aod)
             else -> stringResource(R.string.opt_setting, a.target, a.value)
         }
-        "Ograniczenie" -> stringResource(if (a.value in setOf("ignore", "deny")) R.string.opt_restrict else R.string.opt_allow, appLabel(c, a.target))
-        "Zatrzymanie" -> stringResource(R.string.opt_stop, appLabel(c, a.target))
-        "Pakiet" -> stringResource(if (a.value.startsWith("disable")) R.string.opt_disable else R.string.opt_enable, appLabel(c, a.target))
-        "Kubełek" -> stringResource(R.string.opt_bucket, appLabel(c, a.target), valueLabel(c, a.kind, a.target, a.value))
-        "Doze" -> stringResource(if (a.value == "force-idle") R.string.opt_doze_on else R.string.opt_doze_off)
-        "Dostęp" -> stringResource(R.string.opt_grant, a.target)
+        Kind.RESTRICT -> stringResource(if (a.value in setOf("ignore", "deny")) R.string.opt_restrict else R.string.opt_allow, appLabel(c, a.target))
+        Kind.STOP -> stringResource(R.string.opt_stop, appLabel(c, a.target))
+        Kind.PACKAGE -> stringResource(if (a.value.startsWith("disable")) R.string.opt_disable else R.string.opt_enable, appLabel(c, a.target))
+        Kind.BUCKET -> stringResource(R.string.opt_bucket, appLabel(c, a.target), valueLabel(c, a.kind, a.target, a.value))
+        Kind.DOZE -> stringResource(if (a.value == "force-idle") R.string.opt_doze_on else R.string.opt_doze_off)
+        Kind.GRANT -> stringResource(R.string.opt_grant, a.target)
         else -> "${a.kind} · ${a.target} → ${a.value}"
     }
 }

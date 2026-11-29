@@ -1,5 +1,7 @@
 package pl.batterylens.ui.screens
 
+import pl.batterylens.domain.Kind
+import pl.batterylens.domain.ChangeState
 import android.Manifest
 import android.bluetooth.BluetoothManager
 import android.content.Context
@@ -98,7 +100,7 @@ fun AccessScreen(
         Text(stringResource(R.string.acc_intro), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(Spacing.lg))
         ShizukuCard(tick, open, { vm.message.value = it }) { perms -> vm.task {
-            perms.forEach { vm.controls.apply(Action("Dostęp", it, "grant")) }
+            perms.forEach { vm.controls.apply(Action(Kind.GRANT, it, "grant")) }
             refresh(); vm.message.value = res.getString(R.string.shz_granted)
         } }
 
@@ -157,8 +159,8 @@ fun AccessScreen(
 // ---------------------------------------------------------------- Dziennik zmian
 
 private fun kindIcon(kind: String) = when (kind) {
-    "Ekran" -> R.drawable.ic_smartphone; "Ograniczenie" -> R.drawable.ic_block; "Kubełek" -> R.drawable.ic_hourglass_top
-    "Pakiet" -> R.drawable.ic_toggle_off; "Zatrzymanie" -> R.drawable.ic_stop_circle; "Doze" -> R.drawable.ic_bedtime
+    Kind.SCREEN -> R.drawable.ic_smartphone; Kind.RESTRICT -> R.drawable.ic_block; Kind.BUCKET -> R.drawable.ic_hourglass_top
+    Kind.PACKAGE -> R.drawable.ic_toggle_off; Kind.STOP -> R.drawable.ic_stop_circle; Kind.DOZE -> R.drawable.ic_bedtime
     else -> R.drawable.ic_shield
 }
 
@@ -167,7 +169,7 @@ fun JournalScreen(vm: LensModel, full: Boolean, inset: PaddingValues, back: () -
     val c = LocalContext.current
     val res = androidx.compose.ui.platform.LocalResources.current
     val log by vm.changes.collectAsState(emptyList())
-    val pending = log.filter { it.previous != null && it.state != "Cofnięto" && it.state != "W toku" && !it.state.startsWith("Błąd") }
+    val pending = log.filter { it.previous != null && it.state != ChangeState.UNDONE && it.state != ChangeState.PENDING && !ChangeState.isError(it.state) }
     var restore by remember { mutableStateOf<List<Change>>(emptyList()) }
     val b = LensTheme.battery
 
@@ -190,9 +192,9 @@ fun JournalScreen(vm: LensModel, full: Boolean, inset: PaddingValues, back: () -
             log.forEachIndexed { i, ch ->
                 if (i > 0) RowDivider()
                 val (stateText, stateColor) = when {
-                    ch.state == "Wykonano" -> stringResource(R.string.jr_done) to b.good
-                    ch.state == "Cofnięto" -> stringResource(R.string.jr_undone) to MaterialTheme.colorScheme.secondary
-                    ch.state.startsWith("Błąd") -> stringResource(R.string.jr_error) to b.critical
+                    ch.state == ChangeState.DONE -> stringResource(R.string.jr_done) to b.good
+                    ch.state == ChangeState.UNDONE -> stringResource(R.string.jr_undone) to MaterialTheme.colorScheme.secondary
+                    ChangeState.isError(ch.state) -> stringResource(R.string.jr_error) to b.critical
                     else -> stringResource(R.string.jr_pending) to b.moderate
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.lg, vertical = Spacing.md), verticalAlignment = Alignment.Top) {
@@ -204,7 +206,7 @@ fun JournalScreen(vm: LensModel, full: Boolean, inset: PaddingValues, back: () -
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.height(Spacing.xs))
                         Badge(stateText, stateColor)
-                        if (ch.state.startsWith("Błąd")) Text(ch.state.removePrefix("Błąd: "), style = MaterialTheme.typography.bodySmall, color = b.critical)
+                        if (ChangeState.isError(ch.state)) Text(ChangeState.message(ch.state), style = MaterialTheme.typography.bodySmall, color = b.critical)
                     }
                     if (ch in pending) TextButton({ restore = listOf(ch) }, enabled = full) { Text(stringResource(R.string.ui_cofnij)) }
                 }
@@ -227,25 +229,25 @@ fun JournalScreen(vm: LensModel, full: Boolean, inset: PaddingValues, back: () -
 private fun valueLabelLine(c: Context, ch: Change) = appOrTarget(c, ch.kind, ch.target) + ": " + valueLabel(c, ch.kind, ch.target, ch.previous ?: "—")
 
 private fun appOrTarget(c: Context, kind: String, target: String) =
-    if (kind in setOf("Ograniczenie", "Kubełek", "Pakiet", "Zatrzymanie")) appLabel(c, target) else when (kind) {
-        "Ekran" -> when (displaySettings[target.substringAfter('/')]?.role) {
+    if (kind in setOf(Kind.RESTRICT, Kind.BUCKET, Kind.PACKAGE, Kind.STOP)) appLabel(c, target) else when (kind) {
+        Kind.SCREEN -> when (displaySettings[target.substringAfter('/')]?.role) {
             "rate", "rate_mode" -> c.getString(R.string.set_rate); "timeout" -> c.getString(R.string.set_timeout)
             "aod" -> c.getString(R.string.set_aod); "brightness" -> c.getString(R.string.set_brightness); else -> target
         }
-        "Doze" -> c.getString(R.string.jr_doze); else -> target
+        Kind.DOZE -> c.getString(R.string.jr_doze); else -> target
     }
 
 /** Wartość ustawienia słowami (np. „rzadka”, „włączony”, „30 s”). */
 fun valueLabel(c: Context, kind: String, target: String, value: String): String = when (kind) {
-    "Ograniczenie" -> c.getString(if (value in setOf("ignore", "deny")) R.string.val_restricted else R.string.val_allowed)
-    "Kubełek" -> when (value) {
+    Kind.RESTRICT -> c.getString(if (value in setOf("ignore", "deny")) R.string.val_restricted else R.string.val_allowed)
+    Kind.BUCKET -> when (value) {
         "active", "10" -> c.getString(R.string.bucket_active); "frequent", "20" -> c.getString(R.string.bucket_frequent)
         "rare", "40" -> c.getString(R.string.bucket_rare); "restricted", "45" -> c.getString(R.string.bucket_restricted)
         "5" -> c.getString(R.string.val_exempted); else -> value
     }
-    "Pakiet" -> c.getString(if (value.startsWith("disable")) R.string.val_disabled else R.string.val_enabled)
-    "Doze" -> c.getString(if (value == "force-idle") R.string.val_on else R.string.val_off)
-    "Ekran" -> when (displaySettings[target.substringAfter('/')]?.role) {
+    Kind.PACKAGE -> c.getString(if (value.startsWith("disable")) R.string.val_disabled else R.string.val_enabled)
+    Kind.DOZE -> c.getString(if (value == "force-idle") R.string.val_on else R.string.val_off)
+    Kind.SCREEN -> when (displaySettings[target.substringAfter('/')]?.role) {
         "timeout" -> "${(value.toDoubleOrNull() ?: 0.0).toLong() / 1000} s"
         "rate" -> "${value.substringBefore('.')} Hz"
         "rate_mode" -> c.getString(if (value == "1") R.string.val_adaptive else R.string.val_standard)
@@ -253,7 +255,7 @@ fun valueLabel(c: Context, kind: String, target: String, value: String): String 
         "brightness" -> "${(value.toDoubleOrNull() ?: 0.0).toInt() * 100 / 255}%"
         else -> value
     }
-    "Dostęp" -> c.getString(if (value == "grant") R.string.val_granted else R.string.val_revoked)
+    Kind.GRANT -> c.getString(if (value == "grant") R.string.val_granted else R.string.val_revoked)
     else -> value
 }
 

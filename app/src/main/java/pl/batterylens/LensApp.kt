@@ -23,11 +23,7 @@ object Services {
     fun bridge(@dagger.hilt.android.qualifiers.ApplicationContext c:Context)=Bridge(c)
     @dagger.Provides @javax.inject.Singleton
     fun database(@dagger.hilt.android.qualifiers.ApplicationContext c:Context):LensDb =
-        Room.databaseBuilder(c, LensDb::class.java, "lens.db").addMigrations(object:androidx.room.migration.Migration(1,2){
-        override fun migrate(db:androidx.sqlite.db.SupportSQLiteDatabase){
-            db.execSQL("CREATE TABLE IF NOT EXISTS Counter (time INTEGER NOT NULL, uid INTEGER NOT NULL, epoch INTEGER NOT NULL, label TEXT NOT NULL, mah REAL, cpu INTEGER, locks TEXT NOT NULL, PRIMARY KEY(time,uid))")
-        }
-    }).build()
+        Room.databaseBuilder(c, LensDb::class.java, "lens.db").addMigrations(pl.batterylens.data.MIGRATION_1_2, pl.batterylens.data.MIGRATION_2_3).build()
 
 }
 val Context.lens get() = applicationContext as LensApp

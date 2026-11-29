@@ -1,5 +1,7 @@
 package pl.batterylens.ui.screens
 
+import pl.batterylens.domain.Kind
+import pl.batterylens.domain.ChangeState
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -256,18 +258,18 @@ fun AppDetailScreen(
             GroupCard {
                 val needs = if (full) null else stringResource(R.string.detail_needs_shizuku)
                 ActionRow(R.drawable.ic_stop_circle, stringResource(R.string.ui_zatrzymaj_procesy), needs ?: stringResource(R.string.act_stop_body),
-                    enabled = full, tint = b.high) { pending = PendingAction(Action("Zatrzymanie", pkg, "stop"), R.string.ui_zatrzymaj_procesy, R.string.act_stop_warn) }
+                    enabled = full, tint = b.high) { pending = PendingAction(Action(Kind.STOP, pkg, "stop"), R.string.ui_zatrzymaj_procesy, R.string.act_stop_warn) }
                 RowDivider()
                 ActionRow(R.drawable.ic_block, stringResource(R.string.ui_ogranicz_tlo), needs ?: stringResource(R.string.act_restrict_body),
-                    enabled = full, tint = b.moderate) { pending = PendingAction(Action("Ograniczenie", pkg, "ignore"), R.string.ui_ogranicz_tlo, R.string.act_restrict_warn) }
+                    enabled = full, tint = b.moderate) { pending = PendingAction(Action(Kind.RESTRICT, pkg, "ignore"), R.string.ui_ogranicz_tlo, R.string.act_restrict_warn) }
                 RowDivider()
                 ActionRow(R.drawable.ic_hourglass_top, stringResource(R.string.act_bucket), needs ?: stringResource(R.string.act_bucket_body),
                     enabled = full) { bucketSheet = true }
                 RowDivider()
                 if (row.enabled) ActionRow(R.drawable.ic_toggle_off, stringResource(R.string.ui_wylacz_pakiet), needs ?: stringResource(R.string.act_disable_body),
-                    enabled = full, tint = b.critical) { pending = PendingAction(Action("Pakiet", pkg, "disable-user"), R.string.ui_wylacz_pakiet, R.string.act_disable_warn) }
+                    enabled = full, tint = b.critical) { pending = PendingAction(Action(Kind.PACKAGE, pkg, "disable-user"), R.string.ui_wylacz_pakiet, R.string.act_disable_warn) }
                 else ActionRow(R.drawable.ic_toggle_on, stringResource(R.string.ui_wlacz_pakiet), needs ?: stringResource(R.string.act_enable_body),
-                    enabled = full, tint = b.good) { pending = PendingAction(Action("Pakiet", pkg, "enable"), R.string.ui_wlacz_pakiet, R.string.act_enable_body) }
+                    enabled = full, tint = b.good) { pending = PendingAction(Action(Kind.PACKAGE, pkg, "enable"), R.string.ui_wlacz_pakiet, R.string.act_enable_body) }
             }
         }
         Spacer(Modifier.height(Spacing.xxl))
@@ -285,7 +287,7 @@ fun AppDetailScreen(
         ConfirmSheet(stringResource(p.title), row.label, stringResource(p.body),
             if (row.system) stringResource(R.string.act_system_warn) else null, onDismiss = { pending = null }) { pending = null; apply(p.action) }
     }
-    if (bucketSheet) BucketSheet(row.label, onDismiss = { bucketSheet = false }) { bucket -> bucketSheet = false; apply(Action("Kubełek", pkg, bucket)) }
+    if (bucketSheet) BucketSheet(row.label, onDismiss = { bucketSheet = false }) { bucket -> bucketSheet = false; apply(Action(Kind.BUCKET, pkg, bucket)) }
 }
 
 /** Panel potwierdzenia akcji z ostrzeżeniem. Zmianę można potem cofnąć Snackbarem lub w Dzienniku. */

@@ -48,6 +48,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests.isIncludeAndroidResources = true }
+    sourceSets["test"].assets.srcDir("$projectDir/schemas")
+}
+ksp { arg("room.schemaLocation", "$projectDir/schemas")
 }
 dependencies {
     implementation(libs.hilt.android)

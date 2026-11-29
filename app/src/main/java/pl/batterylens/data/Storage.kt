@@ -26,6 +26,24 @@ interface Ledger {
     @Query("SELECT * FROM Sample WHERE time>=:since ORDER BY time") suspend fun history(since: Long): List<Sample>
     @Query("DELETE FROM Sample WHERE time<:before") suspend fun prune(before: Long)
 }
-@Database(entities=[Sample::class,Change::class,Counter::class], version=2, exportSchema=false)
-abstract class LensDb : RoomDatabase() { abstract fun counters(): CounterDao; abstract fun ledger(): Ledger }
+/** Wywołanie polecenia uprzywilejowanego (przez Shizuku): do audytu w Dzienniku. */
+@Entity(indices=[Index("time")])
+data class CommandLog(@PrimaryKey(autoGenerate=true) val id: Long=0, val time: Long, val command: String,
+    val code: Int?, val durationMs: Long, val error: String?)
+
+/** Dzienny punkt kondycji baterii: szacowana pojemność z ładunku i poziomu. */
+@Entity
+data class HealthPoint(@PrimaryKey val day: Long, val capacityMah: Double, val samples: Int, val cycles: Int?)
+
+@Dao
+interface Audit {
+    @Insert suspend fun add(entry: CommandLog)
+    @Query("SELECT * FROM CommandLog ORDER BY id DESC LIMIT :limit") fun recent(limit: Int): Flow<List<CommandLog>>
+    @Query("DELETE FROM CommandLog WHERE time<:before") suspend fun prune(before: Long)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun health(point: HealthPoint)
+    @Query("SELECT * FROM HealthPoint ORDER BY day") suspend fun healthHistory(): List<HealthPoint>
+}
+
+@Database(entities=[Sample::class,Change::class,Counter::class,CommandLog::class,HealthPoint::class], version=3, exportSchema=true)
+abstract class LensDb : RoomDatabase() { abstract fun counters(): CounterDao; abstract fun ledger(): Ledger; abstract fun audit(): Audit }
 

@@ -56,7 +56,7 @@ class LensModel(val app:Application):AndroidViewModel(app) {
         loadedWithShizuku=full
     }
     fun export(uri:Uri,json:Boolean)=task {
-        val samples=dao.history(System.currentTimeMillis()-30L*86400000)
+        val samples=dao.history(System.currentTimeMillis()-AppSettings.retentionMs(app))
         val names=listOf("epochMs","percent","mA","averageMA","mV","mW","celsius","chargeUAh","cycles","charging","screen","doze","thermal","saver","foreground")
         requireNotNull(app.contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use { w ->
             w.write(if(json) "[" else names.joinToString(",")+"\n")

@@ -69,15 +69,15 @@ class Controls(private val c:Context) {
         return result
     }
     private suspend fun read(a:Action):String? = when(a.kind) {
-        "Ekran" -> shell.run("settings","get",a.target.substringBefore('/'),a.target.substringAfter('/')).also {
+        Kind.SCREEN -> shell.run("settings","get",a.target.substringBefore('/'),a.target.substringAfter('/')).also {
             require(it.toDoubleOrNull()!=null) { "Brak obsługiwanej wartości ustawienia" }
         }
-        "Ograniczenie" -> shell.run("cmd","appops","get","--user","0",a.target,"RUN_ANY_IN_BACKGROUND").let {
+        Kind.RESTRICT -> shell.run("cmd","appops","get","--user","0",a.target,"RUN_ANY_IN_BACKGROUND").let {
             Regex("RUN_ANY_IN_BACKGROUND: (default|allow|deny|ignore|foreground)\\b").find(it)?.groupValues?.get(1)
                 ?: if(it.contains("No operations")) "default" else error("Nieznany stan AppOps")
         }
-        "Kubełek" -> shell.run("am","get-standby-bucket","--user","0",a.target).also { require(it in listOf("5","10","20","30","40","45","50")) }
-        "Pakiet" -> when(c.packageManager.getApplicationEnabledSetting(a.target)) {
+        Kind.BUCKET -> shell.run("am","get-standby-bucket","--user","0",a.target).also { require(it in listOf("5","10","20","30","40","45","50")) }
+        Kind.PACKAGE -> when(c.packageManager.getApplicationEnabledSetting(a.target)) {
             PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> "default-state"
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> "enable"
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER -> "disable-user"
@@ -86,39 +86,39 @@ class Controls(private val c:Context) {
             PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED -> "disable-until-used"
             else -> error("Nieobsługiwany stan pakietu")
         }
-        "Doze" -> when(shell.run("cmd","deviceidle","get","force").lowercase()) {
+        Kind.DOZE -> when(shell.run("cmd","deviceidle","get","force").lowercase()) {
             "true","1" -> "force-idle"; "false","0" -> "unforce"; else -> error("Nieznany stan Doze")
         }
-        "Dostęp" -> if(c.checkSelfPermission("android.permission."+a.target)==PackageManager.PERMISSION_GRANTED) "grant" else "revoke"
-        "Zatrzymanie" -> null
+        Kind.GRANT -> if(c.checkSelfPermission("android.permission."+a.target)==PackageManager.PERMISSION_GRANTED) "grant" else "revoke"
+        Kind.STOP -> null
         else -> error("Nieznana akcja")
     }
     private suspend fun write(a:Action,v:String) {
         when(a.kind) {
-            "Ekran" -> shell.run("settings","put",a.target.substringBefore('/'),a.target.substringAfter('/'),v)
-            "Ograniczenie" -> shell.run("cmd","appops","set","--user","0",a.target,"RUN_ANY_IN_BACKGROUND",v)
-            "Kubełek" -> shell.run("am","set-standby-bucket","--user","0",a.target,v)
-            "Pakiet" -> shell.run("pm",v,"--user","0",a.target)
-            "Zatrzymanie" -> shell.run("am","force-stop","--user","0",a.target)
-            "Doze" -> shell.run("cmd","deviceidle",v)
-            "Dostęp" -> shell.run("pm",v,c.packageName,"android.permission."+a.target)
+            Kind.SCREEN -> shell.run("settings","put",a.target.substringBefore('/'),a.target.substringAfter('/'),v)
+            Kind.RESTRICT -> shell.run("cmd","appops","set","--user","0",a.target,"RUN_ANY_IN_BACKGROUND",v)
+            Kind.BUCKET -> shell.run("am","set-standby-bucket","--user","0",a.target,v)
+            Kind.PACKAGE -> shell.run("pm",v,"--user","0",a.target)
+            Kind.STOP -> shell.run("am","force-stop","--user","0",a.target)
+            Kind.DOZE -> shell.run("cmd","deviceidle",v)
+            Kind.GRANT -> shell.run("pm",v,c.packageName,"android.permission."+a.target)
         }
     }
-    private fun expected(a:Action)=if(a.kind=="Kubełek") mapOf("active" to "10","frequent" to "20","rare" to "40","restricted" to "45")[a.value] else a.value
+    private fun expected(a:Action)=if(a.kind==Kind.BUCKET) mapOf("active" to "10","frequent" to "20","rare" to "40","restricted" to "45")[a.value] else a.value
     /** Wykonuje akcję; zwraca id wpisu w dzienniku albo null, gdy stan już był docelowy. */
     suspend fun apply(a:Action):Long? = lock.withLock {
         if(a.kind in packageActions) packageGuard(a)
-        if(a.kind=="Ekran") require(a.value in discovered()[a.target].orEmpty())
+        if(a.kind==Kind.SCREEN) require(a.value in discovered()[a.target].orEmpty())
         val previous=read(a)
         if(previous!=null && previous==expected(a)) return@withLock null
-        val id=dao.log(Change(time=System.currentTimeMillis(),kind=a.kind,target=a.target,previous=previous,value=a.value,state="W toku"))
+        val id=dao.log(Change(time=System.currentTimeMillis(),kind=a.kind,target=a.target,previous=previous,value=a.value,state=ChangeState.PENDING))
         try {
             write(a,a.value)
             check(previous==null || read(a)==expected(a)) { "System nie potwierdził zmiany" }
-            dao.mark(id,"Wykonano")
+            dao.mark(id,ChangeState.DONE)
             id
         }
-        catch(e:Exception){ dao.mark(id,"Błąd: "+e.message.orEmpty().take(160)); throw e }
+        catch(e:Exception){ dao.mark(id,ChangeState.error(e.message.orEmpty())); throw e }
     }
     suspend fun undo(ch:Change)=lock.withLock {
         val previous=requireNotNull(ch.previous)
@@ -129,12 +129,12 @@ class Controls(private val c:Context) {
         check(current==expected || current==previous) { "Stan zmienił się od wykonania akcji" }
         if(current!=previous) write(a,previous)
         check(read(a)==previous) { "System nie potwierdził przywrócenia" }
-        dao.mark(ch.id,"Cofnięto")
+        dao.mark(ch.id,ChangeState.UNDONE)
     }
     companion object {
         private val lock=Mutex()
         @Volatile private var roles:Pair<Long,Set<String>>?=null
-        val packageActions=setOf("Zatrzymanie","Pakiet","Ograniczenie","Kubełek")
+        val packageActions=setOf(Kind.STOP,Kind.PACKAGE,Kind.RESTRICT,Kind.BUCKET)
     }
 }
 

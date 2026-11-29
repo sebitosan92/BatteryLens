@@ -1,5 +1,7 @@
 package pl.batterylens.ui.screens
 
+import pl.batterylens.domain.Kind
+import pl.batterylens.domain.ChangeState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -209,7 +211,7 @@ fun AnalysisScreen(vm: LensModel, full: Boolean, inset: PaddingValues) {
 
             // Przed / po ostatniej zmianie ustawień.
             val log by vm.changes.collectAsState(emptyList())
-            val change = log.firstOrNull { it.state == "Wykonano" && it.kind in setOf("Ekran", "Ograniczenie", "Kubełek") && it.time in data.first().time..data.last().time }
+            val change = log.firstOrNull { it.state == ChangeState.DONE && it.kind in setOf(Kind.SCREEN, Kind.RESTRICT, Kind.BUCKET) && it.time in data.first().time..data.last().time }
             change?.let { ch ->
                 val (before, after) = remember(segments, ch) {
                     fun rate(isBefore: Boolean): Double? {

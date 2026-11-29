@@ -95,19 +95,35 @@ class Bridge(private val c:Context):PrivilegedExecutor {
         return withTimeoutOrNull(6000){ready.await()}?.also { remote=it }
             ?: error("Shizuku nie odpowiada. Otwórz Shizuku i sprawdź, czy usługa działa.")
     }
+    /**
+     * Jedyne miejsce wykonywania poleceń uprzywilejowanych: allowlista (w procesie Shizuku), limit czasu,
+     * limit rozmiaru wyjścia i zapis każdego wywołania w logu poleceń (widocznym w Dzienniku).
+     */
     override suspend fun run(vararg args:String):String=withContext(Dispatchers.IO) {
         mutex.withLock {
-            if(!available) return@withLock Unavailable.run(*args)
-            val service=connect()
-            val file=File.createTempFile("diagnostyka-",null,c.cacheDir)
+            val start=System.currentTimeMillis()
+            var code:Int?=null
             try {
-                val code=ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_WRITE_ONLY).use { service.execute(args,it) }
-                val result=file.readText().trim()
-                Log.i("BatteryLens","Polecenie ${args.take(2)}: $code")
-                check(code==0 && !result.startsWith("Error:") && !result.startsWith("Security exception")) { result.take(250).ifBlank { "Kod $code" } }
-                result
-            } finally { file.delete() }
+                if(!available) return@withLock Unavailable.run(*args)
+                val service=connect()
+                val file=File.createTempFile("diagnostyka-",null,c.cacheDir)
+                try {
+                    code=ParcelFileDescriptor.open(file,ParcelFileDescriptor.MODE_WRITE_ONLY).use { service.execute(args,it) }
+                    val result=file.readText().trim()
+                    Log.i("BatteryLens","Polecenie ${args.take(2)}: $code")
+                    check(code==0 && !result.startsWith("Error:") && !result.startsWith("Security exception")) { result.take(250).ifBlank { "Kod $code" } }
+                    audit(args,code,start,null)
+                    result
+                } finally { file.delete() }
+            } catch(e:Exception) {
+                if(e !is kotlinx.coroutines.CancellationException) audit(args,code,start,e.message ?: e.javaClass.simpleName)
+                throw e
+            }
         }
+    }
+    private suspend fun audit(args:Array<out String>,code:Int?,start:Long,error:String?) {
+        runCatching { (c.applicationContext as pl.batterylens.LensApp).db.audit()
+            .add(pl.batterylens.data.CommandLog(time=start,command=args.joinToString(" "),code=code,durationMs=System.currentTimeMillis()-start,error=error?.take(300))) }
     }
 }
 

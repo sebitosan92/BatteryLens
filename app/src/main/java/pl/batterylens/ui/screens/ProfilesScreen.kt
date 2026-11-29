@@ -1,5 +1,7 @@
 package pl.batterylens.ui.screens
 
+import pl.batterylens.domain.Kind
+import pl.batterylens.domain.ChangeState
 import android.content.pm.ApplicationInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -200,7 +202,7 @@ fun ProfilesScreen(vm: LensModel, full: Boolean, inset: PaddingValues, showUndo:
                                 settings.forEach { (key, values) ->
                                     Text(settingName(key), style = MaterialTheme.typography.labelLarge)
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                                        values.forEach { v -> AssistChip({ preview = listOf(Action("Ekran", key, v)) }, { Text(describe(Action("Ekran", key, v)).substringAfter("→ ")) }) }
+                                        values.forEach { v -> AssistChip({ preview = listOf(Action(Kind.SCREEN, key, v)) }, { Text(describe(Action(Kind.SCREEN, key, v)).substringAfter("→ ")) }) }
                                     }
                                 }
                             }

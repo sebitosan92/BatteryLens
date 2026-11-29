@@ -129,7 +129,7 @@ class MainActivity:ComponentActivity(){
     private fun stopMonitor(){
         val meta=getSharedPreferences("monitor",0)
         meta.edit().putBoolean("enabled",false).apply();stopService(Intent(this,Monitor::class.java))
-        if(meta.getBoolean("forcedIdle",false)) vm.task { vm.controls.apply(Action("Doze","urządzenie","unforce"));meta.edit().putBoolean("forcedIdle",false).apply() }
+        if(meta.getBoolean("forcedIdle",false)) vm.task { vm.controls.apply(Action(Kind.DOZE,"urządzenie","unforce"));meta.edit().putBoolean("forcedIdle",false).apply() }
         tick++
     }
 }

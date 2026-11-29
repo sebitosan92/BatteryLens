@@ -1,5 +1,7 @@
 package pl.batterylens.ui
 
+import pl.batterylens.domain.Kind
+import pl.batterylens.domain.ChangeState
 import android.app.Application
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.*
@@ -50,8 +52,8 @@ class UiTest {
 
     @Test fun changesAreDescribedInPlainLanguage() {
         rule.setContent { BatteryLensTheme {
-            Text(describe(Action("Ekran", "system/screen_off_timeout", "30000")))
-            Text(describe(Action("Doze", "urządzenie", "force-idle")))
+            Text(describe(Action(Kind.SCREEN, "system/screen_off_timeout", "30000")))
+            Text(describe(Action(Kind.DOZE, "urządzenie", "force-idle")))
         } }
         rule.onNodeWithText("Wygaszanie ekranu → 30 s").assertExists()
         rule.onNodeWithText("Wymuszony głęboki sen → włączony").assertExists()
@@ -60,10 +62,10 @@ class UiTest {
 
     @Test fun valuesUseWordsNotCodes() {
         val c = ApplicationProvider.getApplicationContext<Application>()
-        assertEquals("Rzadka", valueLabel(c, "Kubełek", "pl.x", "40"))
-        assertEquals("ograniczone", valueLabel(c, "Ograniczenie", "pl.x", "ignore"))
-        assertEquals("wyłączona", valueLabel(c, "Pakiet", "pl.x", "disable-user"))
-        assertEquals("30 s", valueLabel(c, "Ekran", "system/screen_off_timeout", "30000"))
-        assertEquals("standardowa", valueLabel(c, "Ekran", "secure/refresh_rate_mode", "0"))
+        assertEquals("Rzadka", valueLabel(c, Kind.BUCKET, "pl.x", "40"))
+        assertEquals("ograniczone", valueLabel(c, Kind.RESTRICT, "pl.x", "ignore"))
+        assertEquals("wyłączona", valueLabel(c, Kind.PACKAGE, "pl.x", "disable-user"))
+        assertEquals("30 s", valueLabel(c, Kind.SCREEN, "system/screen_off_timeout", "30000"))
+        assertEquals("standardowa", valueLabel(c, Kind.SCREEN, "secure/refresh_rate_mode", "0"))
     }
 }

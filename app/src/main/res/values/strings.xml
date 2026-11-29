@@ -258,7 +258,7 @@
   <string name="an_apps_period">Zużycie aplikacji w okresie</string>
   <string name="an_night_locks">Nocne wakelocki</string>
   <string name="an_export">Eksport danych</string>
-  <string name="an_export_body">Próbki z ostatnich 30 dni, zapis w wybranym miejscu</string>
+  <string name="an_export_body">Próbki z całej przechowywanej historii, zapis w wybranym miejscu</string>
 
   <!-- Profile -->
   <string name="pr_subtitle">Profil określa, kiedy BatteryLens ostrzega i co zmienia sam.</string>
