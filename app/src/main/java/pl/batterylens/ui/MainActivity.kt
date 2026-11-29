@@ -57,7 +57,13 @@ class MainActivity:ComponentActivity(){
         Shizuku.addRequestPermissionResultListener(permission);Shizuku.addBinderReceivedListenerSticky(binder);Shizuku.addBinderDeadListener(death)
         enableEdgeToEdge()
         setContent {
-            BatteryLensTheme {
+            val look by AppSettings.look(this).collectAsState()
+            val dark = when(look.mode){ ThemeMode.Dark -> true; ThemeMode.Light -> false; ThemeMode.System -> isSystemInDarkTheme() }
+            // Ikony paska stanu zgodne z wybranym trybem (także gdy różni się od systemowego).
+            LaunchedEffect(dark){ enableEdgeToEdge(
+                statusBarStyle=if(dark) androidx.activity.SystemBarStyle.dark(0) else androidx.activity.SystemBarStyle.light(0,0),
+                navigationBarStyle=if(dark) androidx.activity.SystemBarStyle.dark(0) else androidx.activity.SystemBarStyle.light(0,0)) }
+            BatteryLensTheme(look.palette,dark) {
                 val nav=rememberNavController()
                 val full=remember(tick){lens.bridge.available}
                 val msg by vm.message.collectAsState()
@@ -98,6 +104,7 @@ class MainActivity:ComponentActivity(){
                             startMonitor={ startForegroundService(Intent(this@MainActivity,Monitor::class.java)); tick++ },
                             openAccess={ go("more/access") },
                             openBatterySaver={ open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) },
+                            openSettings={ go("more/settings") },
                             showUndo=showUndo),inset) }
                         composable("analysis"){ AnalysisScreen(vm,full,inset) }
                         composable("apps"){ AppsListScreen(vm,full,inset,{ go("apps/$it") },{ go("more/access") }) }
@@ -109,6 +116,7 @@ class MainActivity:ComponentActivity(){
                             firstRun=!getPreferences(0).getBoolean("setupDone",false)){
                             getPreferences(0).edit().putBoolean("setupDone",true).apply()
                             nav.navigate("home"){ popUpTo(nav.graph.findStartDestination().id){inclusive=false}; launchSingleTop=true } } }
+                        composable("more/settings"){ SettingsScreen(vm,inset,{ nav.popBackStack() },{ open(it) },{ go("more/access") }) }
                         composable("more/journal"){ JournalScreen(vm,full,inset){ nav.popBackStack() } }
                         composable("more/hardware"){ HardwareScreen(vm,full,inset,{ nav.popBackStack() },{ open(it) },
                             { startForegroundService(Intent(this@MainActivity,Monitor::class.java)); tick++ },{ stopMonitor() }) }

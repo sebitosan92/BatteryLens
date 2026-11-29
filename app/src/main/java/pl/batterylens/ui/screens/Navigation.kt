@@ -90,6 +90,7 @@ private data class MoreItem(val route: String, val title: Int, val body: Int, va
 @Composable
 fun MoreScreen(inset: PaddingValues, go: (String) -> Unit) {
     val items = listOf(
+        MoreItem("more/settings", R.string.st_title, R.string.st_more_body, R.drawable.ic_settings),
         MoreItem("more/access", R.string.more_access, R.string.more_access_body, R.drawable.ic_shield),
         MoreItem("more/journal", R.string.more_journal, R.string.more_journal_body, R.drawable.ic_history),
         MoreItem("more/hardware", R.string.more_hardware, R.string.more_hardware_body, R.drawable.ic_battery_charging_full),

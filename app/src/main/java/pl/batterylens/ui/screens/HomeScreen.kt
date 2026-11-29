@@ -41,6 +41,7 @@ class HomeActions(
     val startMonitor: () -> Unit,
     val openAccess: () -> Unit,
     val openBatterySaver: () -> Unit,
+    val openSettings: () -> Unit,
     val showUndo: (message: String, ids: List<Long>) -> Unit,
 )
 
@@ -199,7 +200,8 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
                         onAction = {
                             when (s.action) {
                                 SuggestionAction.StartMonitor -> actions.startMonitor()
-                                SuggestionAction.OpenAccess, SuggestionAction.OpenUpdates -> actions.openAccess()
+                                SuggestionAction.OpenAccess -> actions.openAccess()
+                                SuggestionAction.OpenUpdates -> actions.openSettings()
                                 SuggestionAction.OpenBatterySaver -> actions.openBatterySaver()
                                 SuggestionAction.None -> {}
                             }

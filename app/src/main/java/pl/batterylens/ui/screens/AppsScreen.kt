@@ -291,7 +291,7 @@ fun AppDetailScreen(
 /** Panel potwierdzenia akcji z ostrzeżeniem. Zmianę można potem cofnąć Snackbarem lub w Dzienniku. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ConfirmSheet(title: String, target: String, body: String, warning: String?, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmSheet(title: String, target: String, body: String, warning: String?, onDismiss: () -> Unit, undoable: Boolean = true, onConfirm: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = Spacing.screen).padding(bottom = Spacing.xl)) {
             Text(title, style = MaterialTheme.typography.headlineSmall)
@@ -307,7 +307,7 @@ fun ConfirmSheet(title: String, target: String, body: String, warning: String?, 
                 }
             }
             Spacer(Modifier.height(Spacing.md))
-            Text(stringResource(R.string.act_undo_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (undoable) Text(stringResource(R.string.act_undo_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(Spacing.xl))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
                 OutlinedButton(onDismiss, Modifier.weight(1f).heightIn(min = Size.touch)) { Text(stringResource(R.string.opt_cancel)) }

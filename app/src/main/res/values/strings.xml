@@ -48,8 +48,8 @@
   <string name="nav_apps">Aplikacje</string>
   <string name="nav_more">Więcej</string>
   <string name="nav_profiles">Profile</string>
-  <string name="more_access">Dostęp i aktualizacje</string>
-  <string name="more_access_body">Uprawnienia, Shizuku, wyjątek baterii, wersja aplikacji</string>
+  <string name="more_access">Dostęp i uprawnienia</string>
+  <string name="more_access_body">Shizuku, zgody systemowe, praca w tle</string>
   <string name="more_journal">Dziennik zmian</string>
   <string name="more_journal_body">Wykonane zmiany i ich cofanie</string>
   <string name="more_hardware">Bateria i sprzęt</string>
@@ -461,4 +461,42 @@
   <string name="rp_best">Najoszczędniejszy dzień</string>
   <string name="rp_worst">Najbardziej wymagający dzień</string>
   <string name="rp_week_few">Podsumowanie tygodnia pojawi się po co najmniej dwóch dniach pomiarów.</string>
+
+  <!-- Ustawienia -->
+  <string name="st_title">Ustawienia</string>
+  <string name="st_more_body">Wygląd, raporty, dane, aktualizacje</string>
+  <string name="st_look">Wygląd</string>
+  <string name="st_mode">Motyw</string>
+  <string name="st_mode_system">Systemowy</string>
+  <string name="st_mode_dark">Ciemny</string>
+  <string name="st_mode_light">Jasny</string>
+  <string name="st_colors">Kolory</string>
+  <string name="st_pal_midnight">Północ</string>
+  <string name="st_pal_graphite">Grafit</string>
+  <string name="st_pal_dynamic">Z tapety</string>
+  <string name="st_notifications">Powiadomienia i raporty</string>
+  <string name="st_night_report">Poranny raport nocy</string>
+  <string name="st_night_report_body">Rano: ile baterii ubyło w nocy i co budziło telefon</string>
+  <string name="st_channels">Rodzaje powiadomień</string>
+  <string name="st_channels_body">Systemowe ustawienia dźwięku i ważności</string>
+  <string name="st_data">Dane</string>
+  <string name="st_retention">Przechowywanie historii</string>
+  <string name="st_retention_body">Starsze pomiary są usuwane automatycznie. Dłuższa historia zajmuje więcej miejsca.</string>
+  <plurals name="st_days">
+    <item quantity="one">%d dzień</item>
+    <item quantity="few">%d dni</item>
+    <item quantity="many">%d dni</item>
+    <item quantity="other">%d dnia</item>
+  </plurals>
+  <string name="st_export_body">Próbki z całej przechowywanej historii</string>
+  <string name="st_clear">Wyczyść historię</string>
+  <string name="st_clear_body">Usuwa pomiary i statystyki aplikacji</string>
+  <string name="st_clear_target">Pomiary i statystyki aplikacji</string>
+  <string name="st_clear_warn">Wszystkie zapisane pomiary, wykresy i raporty zostaną usunięte. Tego nie da się cofnąć. Ustawienia, profile i Dziennik zmian zostają.</string>
+  <string name="st_cleared">Historia wyczyszczona</string>
+  <string name="st_about">Pomoc i aplikacja</string>
+  <string name="st_guide">Przewodnik konfiguracji</string>
+  <string name="st_guide_body">Krok po kroku przez zgody i Shizuku</string>
+  <string name="st_project">Strona projektu</string>
+  <string name="st_project_body">Kod źródłowy i lista zmian na GitHubie</string>
 </resources>

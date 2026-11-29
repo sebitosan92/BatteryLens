@@ -144,8 +144,6 @@ fun AccessScreen(
             }
         }
 
-        Spacer(Modifier.height(Spacing.xl))
-        UpdateSection(vm.updates)
         if (firstRun) {
             Spacer(Modifier.height(Spacing.xl))
             Button(done, Modifier.fillMaxWidth().heightIn(min = Size.touch + Spacing.sm), shape = RoundedCornerShape(Radius.pill)) {

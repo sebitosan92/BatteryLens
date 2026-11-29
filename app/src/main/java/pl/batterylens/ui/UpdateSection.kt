@@ -41,7 +41,7 @@ class UpdateController(private val model: LensModel) {
         }
         model.app.getSharedPreferences("aktualizacje", 0).edit().putLong("sprawdzono", System.currentTimeMillis()).apply()
         state.value = if (release != null && isNewer(release.version, BuildConfig.VERSION_NAME)) {
-            if (silent) model.message.value = "Dostępna BatteryLens ${release.version} · Dostęp → Aktualizacje"
+            if (silent) model.message.value = "Dostępna BatteryLens ${release.version} · Więcej → Ustawienia"
             UpdateState.Available(release)
         } else if (silent) state.value else UpdateState.UpToDate
     }
