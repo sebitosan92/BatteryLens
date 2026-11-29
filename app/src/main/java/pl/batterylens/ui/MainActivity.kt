@@ -30,6 +30,8 @@ import androidx.navigation.compose.*
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import pl.batterylens.ui.screens.*
 import pl.batterylens.ui.theme.BatteryLensTheme
+import pl.batterylens.ui.components.LocalSharedScope
+import pl.batterylens.ui.components.LocalNavAnimScope
 
 class MainActivity:ComponentActivity(){
     companion object { const val EXTRA_ROUTE="route" }
@@ -105,6 +107,7 @@ class MainActivity:ComponentActivity(){
                     if(compactHeight && entry?.destination?.route!="onboarding") LensNavRail(entry?.destination?.route,inset,selectTab)
                     // Na szerokich ekranach (poziomo, podzielony ekran, DeX) treść ma czytelną szerokość.
                     Box(Modifier.weight(1f).fillMaxHeight(),contentAlignment=androidx.compose.ui.Alignment.TopCenter){ Box(Modifier.widthIn(max=pl.batterylens.ui.theme.Size.contentMax)){
+                    androidx.compose.animation.SharedTransitionLayout { CompositionLocalProvider(LocalSharedScope provides this) {
                     NavHost(nav,startDestination="home"){
                         composable("home"){ HomeScreen(vm,full,tick,HomeActions(
                             startMonitor={ startForegroundService(Intent(this@MainActivity,Monitor::class.java)); tick++ },
@@ -113,9 +116,9 @@ class MainActivity:ComponentActivity(){
                             openSettings={ go("more/settings") },
                             showUndo=showUndo),inset) }
                         composable("analysis"){ AnalysisScreen(vm,full,inset) }
-                        composable("apps"){ AppsListScreen(vm,full,inset,{ go("apps/$it") },{ go("more/access") }) }
-                        composable("apps/{pkg}"){ e -> AppDetailScreen(vm,e.arguments?.getString("pkg").orEmpty(),full,inset,
-                            { nav.popBackStack() },{ open(it) },{ care(it) },showUndo) }
+                        composable("apps"){ CompositionLocalProvider(LocalNavAnimScope provides this) { AppsListScreen(vm,full,inset,{ go("apps/$it") },{ go("more/access") }) } }
+                        composable("apps/{pkg}"){ e -> CompositionLocalProvider(LocalNavAnimScope provides this) { AppDetailScreen(vm,e.arguments?.getString("pkg").orEmpty(),full,inset,
+                            { nav.popBackStack() },{ open(it) },{ care(it) },showUndo) } }
                         composable("optimize"){ ProfilesScreen(vm,full,inset,showUndo) }
                         composable("more"){ MoreScreen(inset,go) }
                         composable("more/access"){ AccessScreen(vm,tick,inset,{ nav.popBackStack() },{ open(it) },{ care(it) },{ tick++ },
@@ -130,7 +133,7 @@ class MainActivity:ComponentActivity(){
                         composable("more/journal"){ JournalScreen(vm,full,inset){ nav.popBackStack() } }
                         composable("more/hardware"){ HardwareScreen(vm,full,inset,{ nav.popBackStack() },{ open(it) },
                             { startForegroundService(Intent(this@MainActivity,Monitor::class.java)); tick++ },{ stopMonitor() }) }
-                    } } } }
+                    } } } } } }
                 }
             }
         }

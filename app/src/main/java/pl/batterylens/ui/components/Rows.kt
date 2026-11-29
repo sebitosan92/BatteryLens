@@ -96,14 +96,14 @@ private object IconCache {
 
 /** Ikona aplikacji ładowana w tle, z pamięcią podręczną, aby przewijanie listy było płynne. */
 @Composable
-fun AppIcon(pkg: String, size: Dp = Size.appIcon) {
+fun AppIcon(pkg: String, size: Dp = Size.appIcon, modifier: Modifier = Modifier) {
     val c = LocalContext.current
     val bitmap by produceState(IconCache.cache.get(pkg), pkg) {
         if (value == null) value = withContext(Dispatchers.IO) { loadIcon(c, pkg) }?.also { IconCache.cache.put(pkg, it) }
     }
     val b = bitmap
-    if (b != null) Image(b, null, Modifier.size(size))
-    else Box(Modifier.size(size).clip(RoundedCornerShape(Radius.md)).background(MaterialTheme.colorScheme.surfaceContainerHighest))
+    if (b != null) Image(b, null, modifier.size(size))
+    else Box(modifier.size(size).clip(RoundedCornerShape(Radius.md)).background(MaterialTheme.colorScheme.surfaceContainerHighest))
 }
 
 private fun loadIcon(c: Context, pkg: String): ImageBitmap? = runCatching {

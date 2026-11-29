@@ -126,7 +126,7 @@ private fun AppListRow(r: AppRow, max: Double, b: BatteryColors, onClick: () -> 
     val mah = r.drain?.mah
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.md)).clickable(onClick = onClick).padding(vertical = Spacing.md),
         verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(r.pkg)
+        AppIcon(r.pkg, modifier = Modifier.shared("icon-${r.pkg}"))
         Spacer(Modifier.width(Spacing.lg))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -182,7 +182,7 @@ fun AppDetailScreen(
             Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.back), Modifier.rotate(180f))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(pkg, Size.appIcon + Spacing.xl)
+            AppIcon(pkg, Size.appIcon + Spacing.xl, Modifier.shared("icon-$pkg"))
             Spacer(Modifier.width(Spacing.lg))
             Column {
                 Text(row.label, style = MaterialTheme.typography.headlineSmall)
