@@ -1,5 +1,8 @@
 <resources>
   <string name="app_name">BatteryLens</string>
+  <string name="widget_empty">Włącz monitor w aplikacji, aby zobaczyć pomiary</string>
+  <string name="widget_profile">Profil</string>
+  <string name="widget_description">Poziom baterii, moc, temperatura i szacowany czas pracy</string>
   <string name="monitor_channel">Monitor baterii</string>
   <string name="alerts_channel">Alerty baterii</string>
   <string name="ui_eksport_csv">Eksport CSV</string>

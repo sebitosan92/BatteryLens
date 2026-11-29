@@ -72,15 +72,22 @@ class MainActivity:ComponentActivity(){
                 // Konfiguracja dostępu pokazuje się sama tylko przy pierwszym uruchomieniu.
                 LaunchedEffect(Unit){ if(!getPreferences(0).getBoolean("welcome",false)){ getPreferences(0).edit().putBoolean("welcome",true).apply(); go("more/access") } }
                 val entry by nav.currentBackStackEntryAsState()
+                val selectTab:(String)->Unit={ route ->
+                    // Pulpit (cel startowy) zawsze wraca do czystego ekranu; pozostałe zakładki zachowują swój stan.
+                    if(route=="home") nav.popBackStack("home",inclusive=false)
+                    else nav.navigate(route){ popUpTo(nav.graph.findStartDestination().id){saveState=true}; launchSingleTop=true; restoreState=true }
+                }
+                // Niski ekran (poziomo, podzielony ekran): boczna szyna zamiast dolnego paska.
+                val compactHeight=androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp<480
                 Scaffold(
                     snackbarHost={SnackbarHost(snack)},
                     containerColor=MaterialTheme.colorScheme.background,
-                    bottomBar={ LensNavBar(entry?.destination?.route){ route ->
-                        // Pulpit (cel startowy) zawsze wraca do czystego ekranu; pozostałe zakładki zachowują swój stan.
-                        if(route=="home") nav.popBackStack("home",inclusive=false)
-                        else nav.navigate(route){ popUpTo(nav.graph.findStartDestination().id){saveState=true}; launchSingleTop=true; restoreState=true }
-                    } },
+                    bottomBar={ if(!compactHeight) LensNavBar(entry?.destination?.route,selectTab) },
                 ) { inset ->
+                    Row(Modifier.fillMaxSize()){
+                    if(compactHeight) LensNavRail(entry?.destination?.route,inset,selectTab)
+                    // Na szerokich ekranach (poziomo, podzielony ekran, DeX) treść ma czytelną szerokość.
+                    Box(Modifier.weight(1f).fillMaxHeight(),contentAlignment=androidx.compose.ui.Alignment.TopCenter){ Box(Modifier.widthIn(max=pl.batterylens.ui.theme.Size.contentMax)){
                     NavHost(nav,startDestination="home"){
                         composable("home"){ HomeScreen(vm,full,tick,HomeActions(
                             startMonitor={ startForegroundService(Intent(this@MainActivity,Monitor::class.java)); tick++ },
@@ -100,7 +107,7 @@ class MainActivity:ComponentActivity(){
                         composable("more/journal"){ JournalScreen(vm,full,inset){ nav.popBackStack() } }
                         composable("more/hardware"){ HardwareScreen(vm,full,inset,{ nav.popBackStack() },{ open(it) },
                             { startForegroundService(Intent(this@MainActivity,Monitor::class.java)); tick++ },{ stopMonitor() }) }
-                    }
+                    } } } }
                 }
             }
         }

@@ -45,4 +45,6 @@ object Size {
     val bar = 6.dp
     /** Maksymalna szerokość wartości w wierszu informacji, aby etykieta nie była ściskana. */
     val valueMax = 150.dp
+    /** Maksymalna szerokość treści ekranu na szerokich wyświetlaczach. */
+    val contentMax = 640.dp
 }

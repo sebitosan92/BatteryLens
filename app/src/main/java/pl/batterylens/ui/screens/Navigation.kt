@@ -33,9 +33,35 @@ fun LensNavBar(route: String?, onSelect: (String) -> Unit) {
                 selected = selected,
                 onClick = { if (!selected || route != t.route) onSelect(t.route) },
                 icon = { Icon(painterResource(if (selected) t.selectedIcon else t.icon), null) },
-                label = { Text(stringResource(t.label), maxLines = 1) },
+                label = { NavLabel(t.label) },
             )
         }
+    }
+}
+
+/** Etykieta nawigacji: rośnie z czcionką systemową najwyżej do 1,2×, żeby 5 zakładek się mieściło. */
+@Composable
+private fun NavLabel(label: Int) {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val style = MaterialTheme.typography.labelMedium
+    Text(stringResource(label), maxLines = 1, style = if (scale > 1.2f) style.copy(fontSize = style.fontSize * (1.2f / scale)) else style)
+}
+
+/** Boczna szyna nawigacji dla niskich ekranów (tryb poziomy, podzielony ekran). */
+@Composable
+fun LensNavRail(route: String?, inset: PaddingValues, onSelect: (String) -> Unit) {
+    NavigationRail(Modifier.padding(top = inset.calculateTopPadding()), containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Spacer(Modifier.weight(1f))
+        tabs.forEach { t ->
+            val selected = route == t.route || route?.startsWith(t.route + "/") == true
+            NavigationRailItem(
+                selected = selected,
+                onClick = { if (!selected || route != t.route) onSelect(t.route) },
+                icon = { Icon(painterResource(if (selected) t.selectedIcon else t.icon), null) },
+                label = { NavLabel(t.label) },
+            )
+        }
+        Spacer(Modifier.weight(1f))
     }
 }
 

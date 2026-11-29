@@ -66,7 +66,9 @@ class Monitor:Service() {
                     // Powiadomienie i zapis stanu tylko gdy ktoś może je zobaczyć (przy wygaszonym ekranie co 10 min).
                     if(shouldPublish(v.screen,v.time-lastPublish)) {
                         lastPublish=v.time
-                        meta.edit().putLong("beat",v.time).putString("summary",v.summary()).putString("profile",name).apply()
+                        meta.edit().putLong("beat",v.time).putString("summary",v.summary()).putString("profile",name)
+                            .putInt("level",v.level ?: -1).putFloat("mw",v.mw?.toFloat() ?: Float.NaN).putFloat("temp",v.temp?.toFloat() ?: Float.NaN).apply()
+                        if(v.screen) runCatching { android.service.quicksettings.TileService.requestListeningState(this@Monitor,ComponentName(this@Monitor,LensTile::class.java)) }
                         manager.notify(1,notice("monitor",v.summary(),name))
                     }
                     if(v.screen && !wasScreen) runCatching { LensWidget().updateAll(this@Monitor) }
