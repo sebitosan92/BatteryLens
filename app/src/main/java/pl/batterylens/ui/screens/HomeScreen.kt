@@ -87,7 +87,7 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
     val top = remember(checkin, apps) {
         val labels = apps.associate { it.drain?.uid to it.label }
         checkin.apps.values.filter { (it.mah ?: 0.0) > 0 }.sortedByDescending { it.mah }.take(4)
-            .map { (labels[it.uid] ?: c.packageManager.getNameForUid(it.uid) ?: "UID ${it.uid}") to (it.mah ?: 0.0) }
+            .map { (labels[it.uid] ?: runCatching { c.packageManager.getNameForUid(it.uid) }.getOrNull() ?: "UID ${it.uid}") to (it.mah ?: 0.0) }
     }
     // Sugestie dotyczące konkretnych aplikacji (wymagają danych z Shizuku).
     val nightTotals by produceState(emptyList<Totals>(), full, saved?.time?.div(3_600_000)) {

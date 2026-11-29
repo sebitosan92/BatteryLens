@@ -33,7 +33,25 @@ internal fun Context.channels():NotificationManager = getSystemService(Notificat
     createNotificationChannel(NotificationChannel("alerts",getString(pl.batterylens.R.string.alerts_channel),NotificationManager.IMPORTANCE_DEFAULT))
     createNotificationChannel(NotificationChannel("reports",getString(pl.batterylens.R.string.reports_channel),NotificationManager.IMPORTANCE_LOW))
 }
+/**
+ * Przypomnienie o Shizuku: jeśli było połączone, a po restarcie telefonu nie działa, jedno powiadomienie na restart.
+ * Odczekuje 3 min od startu monitora, żeby nie alarmować, zanim Shizuku zdąży się połączyć.
+ */
+private val serviceStart=System.currentTimeMillis()
+private fun Context.checkShizuku(manager:NotificationManager,meta:android.content.SharedPreferences,now:Long) {
+    if(lens.bridge.available) { meta.edit().putBoolean("shizukuSeen",true).apply(); manager.cancel(5); return }
+    if(!meta.getBoolean("shizukuSeen",false) || now-serviceStart<3*60_000) return
+    val boot=android.provider.Settings.Global.getInt(contentResolver,android.provider.Settings.Global.BOOT_COUNT,-1)
+    if(meta.getInt("shizukuWarnedBoot",-2)==boot) return
+    meta.edit().putInt("shizukuWarnedBoot",boot).apply()
+    manager.notify(5,notice("alerts",getString(pl.batterylens.R.string.shz_lost_title),getString(pl.batterylens.R.string.shz_lost_body),route="more/access"))
+}
+
 class Monitor:Service() {
+    companion object {
+        /** Czy usługa działa w tym procesie (po aktualizacji/zabiciu procesu zawsze false). */
+        @Volatile var running=false; private set
+    }
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private var running:Job?=null
     private val meta by lazy { getSharedPreferences("monitor",0) }
@@ -51,6 +69,7 @@ class Monitor:Service() {
     override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int {
         val manager=channels()
         startForeground(1,notice("monitor","BatteryLens","Uruchamianie pomiaru"))
+        Monitor.running=true
         meta.edit().putBoolean("enabled",true).apply()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("monitor",ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<Watchdog>(60,TimeUnit.MINUTES).build())
@@ -126,9 +145,10 @@ class Monitor:Service() {
                         }
                     }
                     triggers=now
+                    checkShizuku(manager,meta,v.time)
                     if(v.time-lastCounters>=COUNTER_INTERVAL_MS && lens.bridge.available) {
                         lastCounters=v.time
-                        runCatching { captureCounters(this@Monitor,v.time) }
+                        runCatching { captureCounters(this@Monitor,v.time) }.onFailure { android.util.Log.w("BatteryLens","Migawka UID",it) }
                     }
                     if(v.time-lastMaintenance>=COUNTER_INTERVAL_MS) {
                         lastMaintenance=v.time
@@ -146,7 +166,7 @@ class Monitor:Service() {
         }
         return START_STICKY
     }
-    override fun onDestroy(){ runCatching { unregisterReceiver(events) }; scope.cancel(); super.onDestroy() }
+    override fun onDestroy(){ Monitor.running=false; runCatching { unregisterReceiver(events) }; scope.cancel(); super.onDestroy() }
 }
 /** Zapisuje dzienny punkt kondycji baterii (mediana pojemności szacowanej z dzisiejszych próbek). */
 private suspend fun Context.recordHealth(now:Long) {

@@ -45,7 +45,7 @@ class MainActivity:ComponentActivity(){
         super.onResume();tick++
         // Monitor włączony, ale nie działa (np. system pominął wznowienie po aktualizacji): uruchom go ponownie.
         val meta=getSharedPreferences("monitor",0)
-        if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>3*60_000)
+        if(meta.getBoolean("enabled",false) && !Monitor.running)
             runCatching { startForegroundService(Intent(this,Monitor::class.java)) }
     }
     override fun onDestroy(){Shizuku.removeRequestPermissionResultListener(permission);Shizuku.removeBinderReceivedListener(binder);Shizuku.removeBinderDeadListener(death);super.onDestroy()}

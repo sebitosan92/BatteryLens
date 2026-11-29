@@ -19,7 +19,13 @@ suspend fun captureCounters(c:Context,time:Long){
     val report=parseCheckin(c.lens.bridge.run("dumpsys","batterystats","--checkin"))
     val epoch=report.epoch ?: return
     val rows=report.apps.values.filter {it.mah!=null || it.locks.isNotEmpty() || it.cpuMs!=null}.map {
-        val name=c.packageManager.getPackagesForUid(it.uid)?.joinToString(" + ") ?: "UID "+it.uid
+        // UID z innych profili (np. Folder bezpieczny) nie są dostępne dla aplikacji: zapytanie rzuca SecurityException.
+        val pkgs=runCatching { c.packageManager.getPackagesForUid(it.uid)?.toList() }.getOrNull().orEmpty()
+        val name=when {
+            pkgs.isEmpty() -> "UID "+it.uid
+            pkgs.size<=3 -> pkgs.joinToString(" + ")
+            else -> pkgs.take(2).joinToString(" + ")+" + ${pkgs.size-2}"
+        }
         Counter(time,it.uid,epoch,name,it.mah,it.cpuMs,JSONObject(it.locks.toMap()).toString())
     }
     c.lens.db.counters().save(rows)

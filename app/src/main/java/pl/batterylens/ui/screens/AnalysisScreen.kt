@@ -188,7 +188,11 @@ fun AnalysisScreen(vm: LensModel, full: Boolean, inset: PaddingValues) {
             }
             val modeColors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, b.good)
             val total = modes.sumOf { it.second }.coerceAtLeast(1)
-            SectionHeader(stringResource(R.string.an_modes))
+            // Dokładne czasy snu z batterystats (od ostatniego ładowania), gdy jest Shizuku.
+            val checkin by vm.checkin.collectAsState()
+            LaunchedEffect(full) { if (full) vm.ensureApps(true) }
+            checkin.sleep?.let { sl -> SleepCard(sl) }
+            SectionHeader(stringResource(if (checkin.sleep != null) R.string.an_modes_monitor else R.string.an_modes))
             GroupCard {
                 Column(Modifier.padding(Spacing.lg)) {
                     Row(Modifier.fillMaxWidth().height(Spacing.md).clip(RoundedCornerShape(Radius.pill))) {
@@ -317,3 +321,38 @@ private fun fmtMetric(v: Double, m: Metric) = when (m) { Metric.Level -> fmt(v, 
 /** Nazwa aplikacji z pakietu (z pamięcią podręczną systemu PackageManager). */
 fun appLabel(c: android.content.Context, pkg: String): String =
     runCatching { c.packageManager.getApplicationInfo(pkg, 0).loadLabel(c.packageManager).toString() }.getOrDefault(pkg)
+
+/** Podział czasu od ostatniego ładowania według systemu: ekran, głęboki i lekki sen, czuwanie. */
+@Composable
+private fun SleepCard(s: pl.batterylens.domain.SleepStats) {
+    val b = LensTheme.battery
+    val otherOff = (s.screenOffMs - s.deepIdleMs - s.lightIdleMs).coerceAtLeast(0)
+    val parts = listOf(
+        Triple(R.string.sl_screen, s.screenOnMs, MaterialTheme.colorScheme.primary),
+        Triple(R.string.sl_deep, s.deepIdleMs, b.good),
+        Triple(R.string.sl_light, s.lightIdleMs, MaterialTheme.colorScheme.tertiary),
+        Triple(R.string.sl_off, otherOff, b.moderate),
+    )
+    val total = parts.sumOf { it.second }.coerceAtLeast(1)
+    SectionHeader(stringResource(R.string.sl_title))
+    GroupCard {
+        Column(Modifier.padding(Spacing.lg)) {
+            Row(Modifier.fillMaxWidth().height(Spacing.md).clip(RoundedCornerShape(Radius.pill))) {
+                parts.forEach { (_, ms, col) -> if (ms > 0) Box(Modifier.weight(ms.toFloat() / total).fillMaxHeight().background(col)) }
+            }
+            Spacer(Modifier.height(Spacing.md))
+            parts.forEach { (label, ms, col) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(Spacing.sm).clip(CircleShape).background(col))
+                    Spacer(Modifier.width(Spacing.sm))
+                    Text(stringResource(label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text(duration(ms / 60_000) + " · ${ms * 100 / total}%", style = NumberStyle.inline)
+                }
+            }
+            val awakeShare = if (s.screenOffMs > 0) s.awakeOffMs * 100 / s.screenOffMs else 0
+            Spacer(Modifier.height(Spacing.sm))
+            Text(stringResource(R.string.sl_awake, duration(s.awakeOffMs / 60_000), awakeShare),
+                style = MaterialTheme.typography.bodySmall, color = if (awakeShare > 20) b.high else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}

@@ -8,7 +8,7 @@
   <string name="ui_eksport_csv">Eksport CSV</string>
   <string name="ui_eksport_json">Eksport JSON</string>
   <string name="ui_brak_probek_w_tym_okresie_wlacz_monitor_w_zakladce_pomiary">Brak próbek w tym okresie. Włącz monitor w zakładce Pomiary.</string>
-  <string name="ui_podlacz_shizuku_i_zbierz_dwa_odczyty_monitora_w_odstepie_15_mi">Podłącz Shizuku i zbierz dwa odczyty monitora w odstępie 15 minut.</string>
+  <string name="ui_podlacz_shizuku_i_zbierz_dwa_odczyty_monitora_w_odstepie_15_mi">Dane pojawią się po dwóch godzinnych odczytach monitora przy połączonym Shizuku.</string>
   <string name="ui_pobor_telefonu_podczas_uzywania_aplikacji">Pobór telefonu podczas używania aplikacji</string>
   <string name="ui_kalibracja_pradu_wymaga_zmiany_licznika_ladunku_pozostaw_monit">Kalibracja prądu wymaga zmiany licznika ładunku. Pozostaw monitor włączony podczas ładowania i rozładowania.</string>
   <string name="ui_wlacz_monitor_w_tle">Włącz monitor w tle</string>
@@ -200,7 +200,7 @@
   <string name="detail_protect">Chroń tę aplikację</string>
   <string name="detail_unprotect">Usuń moją ochronę</string>
   <string name="detail_protect_body">BatteryLens nigdy nie zatrzyma ani nie ograniczy chronionej aplikacji</string>
-  <string name="detail_protected_note">Ta aplikacja jest chroniona: systemowa, pełni rolę systemową (np. klawiatura, telefon, SMS, pulpit) albo została przez Ciebie oznaczona. Akcje ograniczające są niedostępne.</string>
+  <string name="detail_protected_note">Ta aplikacja jest chroniona: systemowa, pełni ważną rolę (klawiatura, telefon, SMS, pulpit, przeglądarka, budzik, ułatwienia dostępu, odczyt powiadomień, administrator urządzenia, zegarek lub opaska, tapeta) albo została przez Ciebie oznaczona. Akcje ograniczające są niedostępne.</string>
   <string name="detail_needs_shizuku">Wymaga Shizuku</string>
   <string name="act_stop_body">Zamyka procesy do następnego otwarcia</string>
   <string name="act_stop_warn">Aplikacja zostanie zamknięta. Do czasu jej ponownego otwarcia nie dostanie powiadomień, a jej alarmy i zadania zostaną anulowane. Stan niezapisanych danych może zostać utracony.</string>
@@ -530,4 +530,16 @@
   <string name="cl_body">Każde polecenie wysłane przez Shizuku, dla zaawansowanych</string>
   <string name="cl_ok">OK</string>
   <string name="cl_error">błąd: %1$s</string>
+
+  <!-- Sen wg systemu -->
+  <string name="sl_title">Od ostatniego ładowania (dane systemu)</string>
+  <string name="sl_screen">Ekran włączony</string>
+  <string name="sl_deep">Głęboki sen</string>
+  <string name="sl_light">Lekki sen</string>
+  <string name="sl_off">Wygaszony, bez snu</string>
+  <string name="sl_awake">Procesor pracował przy wygaszonym ekranie przez %1$s (%2$d%% tego czasu). Poniżej 10%% to bardzo dobry wynik.</string>
+  <string name="an_modes_monitor">Ekran i sen w wybranym okresie (z pomiarów monitora)</string>
+
+  <string name="shz_lost_title">Shizuku nie działa</string>
+  <string name="shz_lost_body">Po restarcie telefonu trzeba ponownie uruchomić usługę w aplikacji Shizuku. Do tego czasu statystyki aplikacji i reguły automatyczne są wstrzymane.</string>
 </resources>

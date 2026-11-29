@@ -24,4 +24,17 @@ class CheckinTest {
     @Test fun repeatedQuotesAndEmptyFields() {
         assertEquals(listOf("abc","a\"b","","c"),csvLine("abc,\"a\"\"b\",,c"))
     }
+    @Test fun sleepStatsFromRealDevice() {
+        // Linie z Galaxy S23 Ultra (One UI 9), 9,6 h na baterii.
+        val r = parseCheckin("""9,0,l,bt,0,34554799,5804717,38520364,9770281,1795902272056,30425771,1675689,5000,5000000,5000000,103384
+9,0,l,m,4129028,4212,1151829,1062936,17383426,0,4121004,0,240,25029574,3,25188717,1,396,4267,4474971,10,4695106,5,1163444,14227896""")
+        val s = r.sleep!!
+        assertEquals(34_554_799L, s.onBatteryMs)
+        assertEquals(4_129_028L, s.screenOnMs)
+        assertEquals(30_425_771L, s.screenOffMs)
+        assertEquals(25_029_574L, s.deepIdleMs)
+        assertEquals(4_474_971L, s.lightIdleMs)
+        assertEquals(1_675_689L, s.awakeOffMs)
+        assertTrue(s.deepIdleMs + s.lightIdleMs <= s.screenOffMs)
+    }
 }

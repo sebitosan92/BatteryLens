@@ -1,23 +1,33 @@
 package pl.batterylens.domain
 
 data class UidDrain(val uid:Int, var mah:Double?=null, var cpuMs:Long?=null, val locks:MutableMap<String,Long> = mutableMapOf(), val details:MutableList<String> = mutableListOf())
-data class Checkin(val apps:Map<Int,UidDrain>, val awakePercent:Double?, val hardware:List<String>, val epoch:Long?=null)
+/**
+ * Czasy snu od ostatniego ładowania wg batterystats (linie „bt” i „m”) [ms]:
+ * łączny czas na baterii, ekran włączony/wyłączony, głęboki i lekki Doze, CPU aktywne przy wygaszonym ekranie.
+ */
+data class SleepStats(val onBatteryMs:Long, val screenOnMs:Long, val screenOffMs:Long, val deepIdleMs:Long, val lightIdleMs:Long, val awakeOffMs:Long)
+data class Checkin(val apps:Map<Int,UidDrain>, val awakePercent:Double?, val hardware:List<String>, val epoch:Long?=null, val sleep:SleepStats?=null)
 
 fun parseCheckin(input:String): Checkin {
     val rows=mutableMapOf<Int,UidDrain>()
     val hardware=mutableListOf<String>()
     var epoch:Long?=null
     var awake:Double?=null
+    var battery:Long?=null; var off:Long?=null; var offUp:Long?=null
+    var screenOn:Long?=null; var deep:Long?=null; var light:Long?=null
     for(line in input.lineSequence()) {
         val f=csvLine(line)
         if(f.size<5 || f[2]!="l" || f[0].toIntOrNull()==null) continue
         val uid=f[1].toIntOrNull() ?: continue
         fun n(i:Int)=f.getOrNull(i)?.toLongOrNull()?.takeIf { it>=0 }
         if(f[3]=="bt" && uid==0) {
-            epoch=n(9)
-            val off=n(10); val up=n(11)
-            if(off!=null && off>0 && up!=null && up<=off) awake=100.0*up/off
+            epoch=n(9); battery=n(5)
+            off=n(10); offUp=n(11)
+            val o=off; val up=offUp
+            if(o!=null && o>0 && up!=null && up<=o) awake=100.0*up/o
         }
+        // MISC: [4] ekran włączony, [13] pełny Doze, [19] lekki Doze.
+        if(f[3]=="m" && uid==0) { screenOn=n(4); deep=n(13); light=n(19) }
         if(f[3]=="pwi" && uid==0 && f[4]!="uid") {
             f.getOrNull(5)?.toDoubleOrNull()?.let { hardware.add("${f[4]} · $it mAh") }; continue
         }
@@ -46,7 +56,9 @@ fun parseCheckin(input:String): Checkin {
         }
         detail?.let(app.details::add)
     }
-    return Checkin(rows,awake,hardware,epoch)
+    val sleep=if(battery!=null && off!=null && screenOn!=null && deep!=null)
+        SleepStats(battery!!,screenOn!!,off!!,deep!!,light ?: 0,offUp ?: 0) else null
+    return Checkin(rows,awake,hardware,epoch,sleep)
 }
 
 internal fun csvLine(line:String):List<String> {

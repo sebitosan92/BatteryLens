@@ -33,7 +33,7 @@ class Controls(private val c:Context) {
         if(c.packageManager.getPackagesForUid(info.uid).orEmpty().size>1) return true
         if(personal(pkg) || info.uid<10000 || pkg==c.packageName || pkg=="moe.shizuku.privileged.api" ||
             pkg in setOf("com.android.systemui","com.samsung.android.dialer","com.sec.android.app.launcher","com.google.android.gms") ||
-            pkg.contains("knox",true) || (info.flags and ApplicationInfo.FLAG_SYSTEM!=0 && pkg !in catalog)) return true
+            pkg.contains("knox",true) || isWearable(pkg) || (info.flags and ApplicationInfo.FLAG_SYSTEM!=0 && pkg !in catalog)) return true
         return pkg in systemRoles()
     }
     /**
@@ -49,6 +49,19 @@ class Controls(private val c:Context) {
             runCatching { c.getSystemService(android.telecom.TelecomManager::class.java).defaultDialerPackage }.getOrNull()?.let(::add)
             runCatching { android.provider.Telephony.Sms.getDefaultSmsPackage(c) }.getOrNull()?.let(::add)
             c.getSystemService(InputMethodManager::class.java).inputMethodList.forEach { add(it.packageName) }
+            // Usługi, których zatrzymanie psuje coś ważnego dla użytkownika.
+            fun secureList(key:String)=Settings.Secure.getString(c.contentResolver,key).orEmpty().split(':')
+                .mapNotNull { it.substringBefore('/').takeIf(String::isNotBlank) }
+            addAll(secureList(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES))
+            addAll(secureList("enabled_notification_listeners"))
+            Settings.Secure.getString(c.contentResolver,"assistant")?.substringBefore('/')?.takeIf(String::isNotBlank)?.let(::add)
+            runCatching { c.getSystemService(android.app.admin.DevicePolicyManager::class.java).activeAdmins?.forEach { add(it.packageName) } }
+            val browser=android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://example.com"))
+            c.packageManager.resolveActivity(browser,PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName?.takeIf { it!="android" }?.let(::add)
+            c.packageManager.resolveActivity(android.content.Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS),PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo?.packageName?.takeIf { it!="android" }?.let(::add)
+            runCatching { c.getSystemService(android.app.AlarmManager::class.java).nextAlarmClock?.showIntent?.creatorPackage }.getOrNull()?.let(::add)
+            runCatching { android.app.WallpaperManager.getInstance(c).wallpaperInfo?.packageName }.getOrNull()?.let(::add)
         }
         roles=System.currentTimeMillis() to set
         return set
@@ -131,6 +144,9 @@ class Controls(private val c:Context) {
         check(read(a)==previous) { "System nie potwierdził przywrócenia" }
         dao.mark(ch.id,ChangeState.UNDONE)
     }
+    /** Aplikacje towarzyszące zegarkom i opaskom: ich ograniczenie zrywa połączenie z urządzeniem. */
+    private fun isWearable(pkg:String)=pkg.contains("wearable",true) || pkg.contains("watchmanager",true) ||
+        pkg in setOf("com.mc.xiaomi1","com.huami.watch.hmwatchmanager","com.garmin.android.apps.connectmobile","com.fitbit.FitbitMobile")
     companion object {
         private val lock=Mutex()
         @Volatile private var roles:Pair<Long,Set<String>>?=null
