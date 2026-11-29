@@ -5,3 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "BatteryLens"
 include(":app")
+include(":baselineprofile")

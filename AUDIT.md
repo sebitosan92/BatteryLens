@@ -190,3 +190,31 @@ Bez pomiaru na urządzeniu szacuję narzut na **~0,5–1,5%/dzień**, z czego wi
 4. **B2 (nocny force-stop):** zostawiam działanie, ale dodaję ostrzeżenie przy włączaniu i wpis w Dzienniku. OK?
 5. **Plan AOD=0 i Hz na One UI:** po cichu wyłączane AOD zamierzam pokazywać w podglądzie jako osobną, odznaczalną pozycję. Klucz Hz Samsunga (`refresh_rate_mode`) wymaga sprawdzenia na Twoim telefonie: `adb shell settings get secure refresh_rate_mode`.
 6. **Nawigacja:** czy pasuje układ 5 sekcji z §7, czyli Raporty jako zakładka Analizy i Dziennik, Dostęp oraz Sprzęt w „Więcej”?
+
+---
+
+## 9. Stan po zmianach (wersja 1.7.0, 2026-11-29)
+
+| Problem | Stan |
+|---|---|
+| B1 wymuszony Doze nigdy niezdejmowany | ✅ zdejmowany od razu po włączeniu ekranu/ładowaniu (zdarzenia systemowe) i przy zatrzymaniu monitora |
+| B2 nocny force-stop bez ostrzeżenia | ✅ zachowanie bez zmian, wyraźne ostrzeżenie w regule Profilu |
+| B3 brak „wstecz” | ✅ Navigation Compose, predictive back, przejścia z elementem współdzielonym |
+| B4 blokowanie wątku głównego | ✅ `oneUi()` bez procesu `getprop`, odczyty systemowe poza kompozycją |
+| B5 statystyki snu puste | ✅ czasy ekranu i głębokiego/lekkiego snu z batterystats; czas pracy z licznika ładunku |
+| B6 Historia przeładowywana co 30 s | ✅ odczyt co 5 min, downsampling do 720 punktów w widocznym zakresie |
+| B7 rozrost bazy migawek | ✅ migawki co 60 min, krótkie etykiety wspólnych UID, retencja 7/30/90 dni |
+| B8 połykany timeout Shizuku | ✅ czytelny błąd |
+| B9 wyciek ServiceConnection | ✅ jedno połączenie, zwalniane przed ponownym |
+| B10 wolna lista aplikacji | ✅ role systemowe liczone raz na 30 s, lista ładowana raz |
+| B11 dwa niezależne mierniki | ✅ wspólny `Meter` |
+| B12 stany pakietu DISABLED | ✅ obsłużone |
+| B13 wybór profilu = aktywacja | ✅ osobny przycisk aktywacji; niezapisane zmiany widać po aktywnym przycisku „Zapisz zmiany” |
+| B14 „Ochrona baterii” przy każdym podłączeniu | ✅ jednorazowa wskazówka; „Ekran wyłączony” i „Noc” bez powiadomień |
+| B15 brak edge-to-edge i motywu | ✅ motyw Północ/Grafit/tapeta, jasny/ciemny, edge-to-edge |
+| B16 formaty, surowe wartości | ✅ słowa zamiast kodów, daty i liczby wg języka telefonu |
+| Nowo znaleziony: migawki UID nigdy się nie zapisywały | ✅ UID z drugiego profilu (Folder bezpieczny) rzucał SecurityException i przerywał zapis |
+| Polskie słowa w bazie | ✅ kody + migracja 2→3 z testem |
+| Teksty w kodzie, brak EN | ✅ wszystkie teksty w zasobach, wersja angielska |
+| R8, Baseline Profile, CI | ✅ APK 33 MB → 4,5 MB, profil startowy, GitHub Actions |
+| Osobny ViewModel dla każdego ekranu | ⏸ świadomie odłożone: ekrany korzystają ze wspólnego `LensModel` i czystych funkcji domeny (testowanych); rozdzielenie nie zmienia działania, a niesie ryzyko regresji |

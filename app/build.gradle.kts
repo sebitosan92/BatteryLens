@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.baselineprofile)
 }
 /** Klucz wydań trzymany poza repozytorium: ~/.batterylens/keystore.properties (zob. README). */
 val releaseKeys = File(System.getProperty("user.home"), ".batterylens/keystore.properties")
@@ -37,8 +38,10 @@ android {
     }
     buildTypes {
         release {
-            // R8 wyłączony do czasu przygotowania reguł dla Shizuku/Room/Hilt.
-            isMinifyEnabled = false
+            // R8: mniejszy i szybszy kod wydania; reguły dla Shizuku w proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -66,6 +69,8 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.core.ktx)
     implementation(libs.navigation.compose)
+    implementation(libs.profileinstaller)
+    "baselineProfile"(project(":baselineprofile"))
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
