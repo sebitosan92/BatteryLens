@@ -23,6 +23,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import pl.batterylens.R
 import pl.batterylens.data.Sample
+import pl.batterylens.data.Totals
+import pl.batterylens.data.totals
 import pl.batterylens.data.usageAccess
 import pl.batterylens.domain.*
 import pl.batterylens.lens
@@ -86,6 +88,23 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
         checkin.apps.values.filter { (it.mah ?: 0.0) > 0 }.sortedByDescending { it.mah }.take(4)
             .map { (labels[it.uid] ?: c.packageManager.getNameForUid(it.uid) ?: "UID ${it.uid}") to (it.mah ?: 0.0) }
     }
+    // Sugestie dotyczące konkretnych aplikacji (wymagają danych z Shizuku).
+    val nightTotals by produceState(emptyList<Totals>(), full, saved?.time?.div(3_600_000)) {
+        if (full) value = runCatching<List<Totals>> {
+            val p = vm.profiles.get(vm.profiles.active())
+            totals(c.lens.db.counters().read(System.currentTimeMillis() - 86_400_000), p.nightStart, p.nightEnd)
+        }.getOrDefault(emptyList())
+    }
+    val appTips = remember(apps, nightTotals, full) {
+        if (!full) emptyList() else {
+            val night = nightTotals.associate { it.label to it.night.values.sum() }
+            appSuggestions(apps.filter { it.drain != null }.map {
+                AppInsight(it.pkg, it.label, it.drain?.mah ?: 0.0, it.drain?.locks?.values?.sum() ?: 0L, night[it.pkg] ?: 0L,
+                    it.rare, !it.protected && !it.system && it.enabled)
+            })
+        }
+    }
+    var restrict by remember { mutableStateOf<AppSuggestion?>(null) }
     var preview by remember { mutableStateOf<List<Action>?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -147,10 +166,30 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
             }
 
             SectionHeader(stringResource(R.string.home_suggestions))
-            if (tips.isEmpty()) {
+            if (appTips.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm), modifier = Modifier.padding(bottom = Spacing.sm)) {
+                appTips.forEach { s ->
+                    SuggestionCard(
+                        title = stringResource(when (s.issue) {
+                            AppIssue.NightWakelocks -> R.string.asug_night_title
+                            AppIssue.BackgroundWakelocks -> R.string.asug_awake_title
+                            AppIssue.UnusedDrain -> R.string.asug_unused_title
+                        }, s.label),
+                        body = when (s.issue) {
+                            AppIssue.UnusedDrain -> stringResource(R.string.asug_unused_body, fmt(s.mah, 0))
+                            AppIssue.NightWakelocks -> stringResource(R.string.asug_night_body, s.minutes)
+                            AppIssue.BackgroundWakelocks -> stringResource(R.string.asug_awake_body, s.minutes)
+                        },
+                        level = if (s.issue == AppIssue.UnusedDrain) DrainLevel.Moderate else DrainLevel.High,
+                        actionLabel = stringResource(R.string.asug_action),
+                        onAction = { restrict = s },
+                        leading = { AppIcon(s.pkg, Size.icon + Spacing.sm) },
+                    )
+                }
+            }
+            if (tips.isEmpty() && appTips.isEmpty()) {
                 Text(stringResource(R.string.home_all_good), style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            } else if (tips.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 tips.forEach { s ->
                     SuggestionCard(
                         title = stringResource(s.title),
@@ -209,6 +248,17 @@ fun HomeScreen(vm: LensModel, full: Boolean, tick: Int, actions: HomeActions, co
         }
     }
 
+    restrict?.let { s ->
+        ConfirmSheet(stringResource(R.string.ui_ogranicz_tlo), s.label, stringResource(R.string.act_restrict_warn), null, onDismiss = { restrict = null }) {
+            restrict = null
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            vm.task {
+                val id = vm.controls.apply(Action("Ograniczenie", s.pkg, "ignore"))
+                actions.showUndo(res.getString(if (id == null) R.string.act_already else R.string.act_done), listOfNotNull(id))
+                vm.refresh()
+            }
+        }
+    }
     preview?.let { list ->
         OptimizeSheet(list, profileName, onDismiss = { preview = null }) {
             preview = null

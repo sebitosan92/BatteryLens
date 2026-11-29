@@ -417,4 +417,13 @@
   <string name="dg_alarm">Alarmy</string>
   <string name="dg_jobs">Zadania w tle</string>
   <string name="dg_thermal">Temperatury podzespołów</string>
+
+  <!-- Sugestie aplikacji -->
+  <string name="asug_night_title">%1$s budziła telefon w nocy</string>
+  <string name="asug_night_body">Ok. %1$d min blokady uśpienia w nocy. Ograniczenie tła zwykle to naprawia.</string>
+  <string name="asug_awake_title">%1$s nie pozwala telefonowi zasnąć</string>
+  <string name="asug_awake_body">%1$d min wakelocków od ładowania, choć rzadko jej używasz.</string>
+  <string name="asug_unused_title">%1$s zużywa baterię w tle</string>
+  <string name="asug_unused_body">%1$s mAh od ładowania, choć rzadko jej używasz.</string>
+  <string name="asug_action">Ogranicz</string>
 </resources>

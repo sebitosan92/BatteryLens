@@ -78,12 +78,14 @@ fun SuggestionCard(
     actionLabel: String?,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val tint = LensTheme.battery.of(level)
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(Radius.lg), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.padding(Spacing.lg), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(Spacing.xs).height(Spacing.xxxl).clip(RoundedCornerShape(Radius.pill)).background(tint))
             Spacer(Modifier.width(Spacing.md))
+            if (leading != null) { leading(); Spacer(Modifier.width(Spacing.md)) }
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                 Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
