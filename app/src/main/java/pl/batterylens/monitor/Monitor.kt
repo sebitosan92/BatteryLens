@@ -6,6 +6,7 @@ import android.os.IBinder
 import androidx.work.*
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import pl.batterylens.*
 import pl.batterylens.data.*
 import pl.batterylens.domain.*
@@ -27,20 +28,30 @@ class Monitor:Service() {
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private var running:Job?=null
     private val meta by lazy { getSharedPreferences("monitor",0) }
+    /** Zdarzenia ekranu i zasilania budzą pętlę od razu (np. zdjęcie wymuszonego Doze po włączeniu ekranu). */
+    private val wake=Channel<Unit>(Channel.CONFLATED)
+    private val events=object:BroadcastReceiver(){ override fun onReceive(c:Context,i:Intent){ wake.trySend(Unit) } }
+    override fun onCreate(){
+        super.onCreate()
+        registerReceiver(events,IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED)
+        },RECEIVER_NOT_EXPORTED)
+    }
     override fun onBind(i:Intent?):IBinder?=null
     override fun onStartCommand(i:Intent?,flags:Int,startId:Int):Int {
         val manager=channels()
         startForeground(1,notice("monitor","BatteryLens","Uruchamianie pomiaru"))
         meta.edit().putBoolean("enabled",true).apply()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork("monitor",ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<Watchdog>(15,TimeUnit.MINUTES).build())
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("monitor",ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<Watchdog>(60,TimeUnit.MINUTES).build())
         if(running?.isActive!=true) running=scope.launch {
             val meter=lens.meter; val profiles=Profiles(this@Monitor); val controls=Controls(this@Monitor)
             val dao=lens.db.ledger()
-            var off:Sample?=null; var lastMaintenance=0L
+            var off:Sample?=null; var lastMaintenance=0L; var lastCounters=0L; var lastPublish=0L; var wasScreen=false
             var triggers=emptySet<String>()
             while(isActive) {
-                var interval=60000L
+                var interval=60_000L
                 try {
                     val v=meter.sample(); dao.add(v)
                     val selected=profiles.active()
@@ -49,11 +60,17 @@ class Monitor:Service() {
                     val night=if(base.nightStart>base.nightEnd) hour>=base.nightStart || hour<base.nightEnd else hour in base.nightStart until base.nightEnd
                     val name=if(night && base.automatic) "Noc" else selected
                     val p=if(name==selected) base else profiles.get(name)
-                    meta.edit().putLong("beat",v.time).putString("summary",v.summary()).putString("profile",name).apply()
-                    manager.notify(1,notice("monitor",v.summary(),name))
-                    if(v.screen) interval=30000
                     if(v.screen || v.charging) off=null else if(off==null) off=v
                     val sinceOff=off?.let { v.time-it.time } ?: 0L
+                    interval=sampleInterval(v.screen,v.charging,sinceOff)
+                    // Powiadomienie i zapis stanu tylko gdy ktoś może je zobaczyć (przy wygaszonym ekranie co 10 min).
+                    if(shouldPublish(v.screen,v.time-lastPublish)) {
+                        lastPublish=v.time
+                        meta.edit().putLong("beat",v.time).putString("summary",v.summary()).putString("profile",name).apply()
+                        manager.notify(1,notice("monitor",v.summary(),name))
+                    }
+                    if(v.screen && !wasScreen) runCatching { LensWidget().updateAll(this@Monitor) }
+                    wasScreen=v.screen
                     val now=buildSet {
                         if(v.level!=null && v.level<p.threshold && !v.charging) add("Niski poziom")
                         if(v.temp!=null && v.temp>=p.hot) add("Wysoka temperatura")
@@ -97,28 +114,31 @@ class Monitor:Service() {
                         }
                     }
                     triggers=now
-                    if(v.time-lastMaintenance>=900000) {
+                    if(v.time-lastCounters>=COUNTER_INTERVAL_MS && lens.bridge.available) {
+                        lastCounters=v.time
+                        runCatching { captureCounters(this@Monitor,v.time) }
+                    }
+                    if(v.time-lastMaintenance>=COUNTER_INTERVAL_MS) {
                         lastMaintenance=v.time
                         lens.db.counters().prune(v.time-30L*86400000)
-                        if(lens.bridge.available) runCatching { captureCounters(this@Monitor,v.time) }
                         dao.prune(v.time-30L*86400000)
                         LensWidget().updateAll(this@Monitor)
                     }
                 } catch(e:CancellationException){throw e}
                 catch(e:Exception){android.util.Log.w("BatteryLens","Próbka monitora",e)}
-                delay(interval)
+                withTimeoutOrNull(interval){ wake.receive() }
             }
         }
         return START_STICKY
     }
-    override fun onDestroy(){ scope.cancel(); super.onDestroy() }
+    override fun onDestroy(){ runCatching { unregisterReceiver(events) }; scope.cancel(); super.onDestroy() }
 }
 class Watchdog(c:Context,p:WorkerParameters):CoroutineWorker(c,p) {
     override suspend fun doWork():Result {
         val c=applicationContext; val meta=c.getSharedPreferences("monitor",0)
         c.lens.db.ledger().prune(System.currentTimeMillis()-30L*86400000)
         c.lens.db.counters().prune(System.currentTimeMillis()-30L*86400000)
-        if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>300000)
+        if(meta.getBoolean("enabled",false) && System.currentTimeMillis()-meta.getLong("beat",0)>20*60_000)
             c.channels().notify(2,c.notice("alerts","Przerwa w pomiarach","Otwórz BatteryLens, aby wznowić monitor."))
         return Result.success()
     }

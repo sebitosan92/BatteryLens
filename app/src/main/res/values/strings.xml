@@ -390,10 +390,13 @@
   <string name="th_shutdown">Grozi wyłączeniem</string>
   <string name="hw_monitor">Monitor w tle</string>
   <string name="hw_monitor_state">Monitor</string>
+  <string name="hw_own_usage">Zużycie samego BatteryLens</string>
+  <string name="hw_own_usage_body">Ok. %1$s%% baterii od ostatniego ładowania (cel: poniżej 0,5%% na dobę)</string>
+  <string name="hw_own_usage_hint">Szacunek systemu od ostatniego ładowania</string>
   <string name="hw_last_sample">Ostatni pomiar: %1$s</string>
   <string name="hw_no_samples">Brak pomiarów</string>
   <string name="hw_stop_body">Zatrzymuje zbieranie historii (zdejmuje też wymuszony głęboki sen)</string>
-  <string name="hw_start_body">Zbiera historię co 30–60 s, gdy telefon nie śpi</string>
+  <string name="hw_start_body">Co 30 s przy włączonym ekranie, rzadziej przy wygaszonym</string>
   <string name="hw_screen_radio">Ekran i łączność</string>
   <string name="hw_hz">Odświeżanie ekranu teraz</string>
   <string name="hw_location">Lokalizacja</string>

@@ -321,6 +321,13 @@ fun HardwareScreen(vm: LensModel, full: Boolean, inset: PaddingValues, back: () 
         GroupCard {
             InfoRow(R.drawable.ic_monitoring, stringResource(R.string.hw_monitor_state), stringResource(if (monitorOn) R.string.val_on else R.string.val_off),
                 supporting = saved?.let { stringResource(R.string.hw_last_sample, it.time.stampText()) } ?: stringResource(R.string.hw_no_samples))
+            val checkin by vm.checkin.collectAsState()
+            LaunchedEffect(full) { if (full) vm.ensureApps(true) }
+            val own = checkin.apps[android.os.Process.myUid()]?.mah
+            RowDivider()
+            InfoRow(R.drawable.ic_eco, stringResource(R.string.hw_own_usage),
+                own?.let { "${fmt(it, 1)} mAh" } ?: stringResource(if (full) R.string.hw_no_data else R.string.detail_needs_shizuku),
+                supporting = own?.let { stringResource(R.string.hw_own_usage_body, fmt(it / 50.0, 2)) } ?: stringResource(R.string.hw_own_usage_hint))
             RowDivider()
             if (monitorOn) ActionRow(R.drawable.ic_stop_circle, stringResource(R.string.ui_zatrzymaj_monitor), stringResource(R.string.hw_stop_body),
                 tint = b.high) { stopMonitor(); monitorTick++ }

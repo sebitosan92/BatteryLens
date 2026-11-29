@@ -32,7 +32,7 @@ fun totals(rows:List<Counter>,from:Int,to:Int):List<Totals>{
         return if(from>to) h>=from || h<to else h in from until to
     }
     rows.groupBy { it.uid }.values.forEach { group->group.zipWithNext().forEach { (a,b)->
-        if(a.epoch==b.epoch && a.label==b.label && b.time-a.time in 1..7200000) {
+        if(a.epoch==b.epoch && a.label==b.label && b.time-a.time in 1..10_800_000) {
             val total=result.getOrPut(b.label){Totals(b.label)}
             if(a.mah!=null && b.mah!=null) total.mah+=(b.mah-a.mah).coerceAtLeast(0.0)
             if(a.cpu!=null && b.cpu!=null) total.cpu+=(b.cpu-a.cpu).coerceAtLeast(0)
