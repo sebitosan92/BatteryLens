@@ -86,7 +86,7 @@ class MainActivity:ComponentActivity(){
                 } }
                 val go:(String)->Unit={ route -> nav.navigate(route){ launchSingleTop=true } }
                 // Konfiguracja dostępu pokazuje się sama tylko przy pierwszym uruchomieniu.
-                LaunchedEffect(Unit){ if(!getPreferences(0).getBoolean("welcome",false)){ getPreferences(0).edit().putBoolean("welcome",true).apply(); go("more/access") } }
+                LaunchedEffect(Unit){ if(!getPreferences(0).getBoolean("welcome",false)){ getPreferences(0).edit().putBoolean("welcome",true).apply(); go("onboarding") } }
                 LaunchedEffect(pendingRoute){ pendingRoute?.let { r -> pendingRoute=null; go(r) } }
                 val entry by nav.currentBackStackEntryAsState()
                 val selectTab:(String)->Unit={ route ->
@@ -99,10 +99,10 @@ class MainActivity:ComponentActivity(){
                 Scaffold(
                     snackbarHost={SnackbarHost(snack)},
                     containerColor=MaterialTheme.colorScheme.background,
-                    bottomBar={ if(!compactHeight) LensNavBar(entry?.destination?.route,selectTab) },
+                    bottomBar={ if(!compactHeight && entry?.destination?.route!="onboarding") LensNavBar(entry?.destination?.route,selectTab) },
                 ) { inset ->
                     Row(Modifier.fillMaxSize()){
-                    if(compactHeight) LensNavRail(entry?.destination?.route,inset,selectTab)
+                    if(compactHeight && entry?.destination?.route!="onboarding") LensNavRail(entry?.destination?.route,inset,selectTab)
                     // Na szerokich ekranach (poziomo, podzielony ekran, DeX) treść ma czytelną szerokość.
                     Box(Modifier.weight(1f).fillMaxHeight(),contentAlignment=androidx.compose.ui.Alignment.TopCenter){ Box(Modifier.widthIn(max=pl.batterylens.ui.theme.Size.contentMax)){
                     NavHost(nav,startDestination="home"){
@@ -122,7 +122,11 @@ class MainActivity:ComponentActivity(){
                             firstRun=!getPreferences(0).getBoolean("setupDone",false)){
                             getPreferences(0).edit().putBoolean("setupDone",true).apply()
                             nav.navigate("home"){ popUpTo(nav.graph.findStartDestination().id){inclusive=false}; launchSingleTop=true } } }
-                        composable("more/settings"){ SettingsScreen(vm,inset,{ nav.popBackStack() },{ open(it) },{ go("more/access") }) }
+                        composable("more/settings"){ SettingsScreen(vm,inset,{ nav.popBackStack() },{ open(it) },{ go("onboarding") }) }
+                        composable("onboarding"){ OnboardingScreen(tick,inset,{ open(it) },
+                            { startForegroundService(Intent(this@MainActivity,Monitor::class.java)) },{ tick++ }){
+                            getPreferences(0).edit().putBoolean("setupDone",true).apply()
+                            nav.navigate("home"){ popUpTo(nav.graph.findStartDestination().id){inclusive=false}; launchSingleTop=true } } }
                         composable("more/journal"){ JournalScreen(vm,full,inset){ nav.popBackStack() } }
                         composable("more/hardware"){ HardwareScreen(vm,full,inset,{ nav.popBackStack() },{ open(it) },
                             { startForegroundService(Intent(this@MainActivity,Monitor::class.java)); tick++ },{ stopMonitor() }) }

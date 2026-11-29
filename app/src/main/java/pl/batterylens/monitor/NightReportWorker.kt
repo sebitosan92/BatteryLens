@@ -75,7 +75,9 @@ fun Context.reportNotice(r: NightReport, waker: Pair<String, Long>?): Notificati
             -1 -> R.string.nr_better; 1 -> R.string.nr_worse; 0 -> R.string.nr_usual; else -> R.string.nr_no_history }))
         waker?.let { (label, ms) -> add(getString(R.string.nr_waker, appName(label), ms / 60_000)) }
     }
-    return notice("reports", title, parts.joinToString(" "), route = "analysis")
+    val pkg = waker?.first?.split(" + ")?.first()?.takeIf { it.contains('.') }
+    return notice("reports", title, parts.joinToString(" "), route = "analysis",
+        actions = listOfNotNull(pkg?.let { NoticeAction(getString(R.string.nr_show_app), "apps/$it") }))
 }
 
 /** Nazwa aplikacji z etykiety migawki (pakiet albo kilka pakietów połączonych „ + ”). */

@@ -20,8 +20,8 @@ android {
         applicationId = "pl.batterylens"
         minSdk = 34
         targetSdk = 37
-        versionCode = 7
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.6.0"
         // Repozytorium, z którego aplikacja pobiera aktualizacje (GitHub Releases).
         buildConfigField("String", "UPDATE_REPO", "\"sebitosan92/BatteryLens\"")
     }

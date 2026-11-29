@@ -37,6 +37,38 @@ internal fun Context.channels():NotificationManager = getSystemService(Notificat
  * Przypomnienie o Shizuku: jeśli było połączone, a po restarcie telefonu nie działa, jedno powiadomienie na restart.
  * Odczekuje 3 min od startu monitora, żeby nie alarmować, zanim Shizuku zdąży się połączyć.
  */
+/** Wyzwalacze reguł monitora. Tylko część z nich jest alertem dla użytkownika. */
+enum class Trigger { LOW, HOT, LIMIT, PLUGGED, NIGHT, SCREEN_OFF, DRAIN }
+
+/**
+ * Powiadomienie dla wyzwalacza, z przyciskiem prowadzącym do właściwego ekranu.
+ * NIGHT i SCREEN_OFF to wewnętrzne wyzwalacze reguł (bez powiadomienia); PLUGGED to jednorazowa wskazówka.
+ */
+private fun Context.alert(manager:NotificationManager,meta:android.content.SharedPreferences,t:Trigger,v:Sample,p:Profile,sinceOff:Long,off:Sample?,cpu:String) {
+    val pct={ x:Int -> "$x%" }
+    when(t) {
+        Trigger.LOW -> manager.notify(10,notice("alerts",getString(pl.batterylens.R.string.al_low_title,v.level ?: 0),
+            getString(pl.batterylens.R.string.al_low_body),route="optimize",actions=listOf(NoticeAction(getString(pl.batterylens.R.string.nav_profiles),"optimize"))))
+        Trigger.HOT -> manager.notify(11,notice("alerts",getString(pl.batterylens.R.string.al_hot_title,pl.batterylens.ui.screens.fmt(v.temp ?: 0.0,1)),
+            getString(if(v.charging) pl.batterylens.R.string.al_hot_charging else pl.batterylens.R.string.al_hot_body)+
+                (if(cpu.isNotEmpty()) " "+getString(pl.batterylens.R.string.al_hot_cpu,cpu) else ""),
+            route="more/hardware",actions=listOf(NoticeAction(getString(pl.batterylens.R.string.nav_apps),"apps"))))
+        Trigger.LIMIT -> manager.notify(12,notice("alerts",getString(pl.batterylens.R.string.al_limit_title,pct(v.level ?: 0)),
+            getString(pl.batterylens.R.string.al_limit_body),route="more/hardware"))
+        Trigger.DRAIN -> {
+            val rate=((off?.level ?: 0)-(v.level ?: 0))/(sinceOff/3_600_000.0)
+            manager.notify(13,notice("alerts",getString(pl.batterylens.R.string.al_drain_title),
+                getString(pl.batterylens.R.string.al_drain_body,pl.batterylens.ui.screens.fmt(rate,1)),route="analysis",
+                actions=listOf(NoticeAction(getString(pl.batterylens.R.string.nav_apps),"apps"))))
+        }
+        Trigger.PLUGGED -> if(!meta.getBoolean("plugTipShown",false)) {
+            meta.edit().putBoolean("plugTipShown",true).apply()
+            manager.notify(14,notice("alerts",getString(pl.batterylens.R.string.al_plug_title),getString(pl.batterylens.R.string.al_plug_body),route="more/hardware"))
+        }
+        Trigger.NIGHT,Trigger.SCREEN_OFF -> {}
+    }
+}
+
 private val serviceStart=System.currentTimeMillis()
 private fun Context.checkShizuku(manager:NotificationManager,meta:android.content.SharedPreferences,now:Long) {
     if(lens.bridge.available) { meta.edit().putBoolean("shizukuSeen",true).apply(); manager.cancel(5); return }
@@ -78,7 +110,7 @@ class Monitor:Service() {
             val meter=lens.meter; val profiles=Profiles(this@Monitor); val controls=Controls(this@Monitor)
             val dao=lens.db.ledger()
             var off:Sample?=null; var lastMaintenance=0L; var lastCounters=0L; var lastPublish=0L; var wasScreen=false
-            var triggers=emptySet<String>()
+            var triggers=emptySet<Trigger>()
             while(isActive) {
                 var interval=60_000L
                 try {
@@ -103,28 +135,21 @@ class Monitor:Service() {
                     if(v.screen && !wasScreen) runCatching { LensWidget().updateAll(this@Monitor) }
                     wasScreen=v.screen
                     val now=buildSet {
-                        if(v.level!=null && v.level<p.threshold && !v.charging) add("Niski poziom")
-                        if(v.temp!=null && v.temp>=p.hot) add("Wysoka temperatura")
-                        if(v.charging && v.level!=null && v.level>=p.limit) add("Limit ładowania")
-                        if(v.charging) add("Ochrona baterii")
-                        if(night && name=="Noc") add("Noc")
-                        if(sinceOff>=900000) add("Ekran wyłączony")
-                        if(sinceOff>=1800000 && (off?.level ?: 0)-(v.level ?: 100)>3.0*sinceOff/3600000) add("Drenaż przy wyłączonym ekranie")
+                        if(v.level!=null && v.level<p.threshold && !v.charging) add(Trigger.LOW)
+                        if(v.temp!=null && v.temp>=p.hot) add(Trigger.HOT)
+                        if(v.charging && v.level!=null && v.level>=p.limit) add(Trigger.LIMIT)
+                        if(v.charging) add(Trigger.PLUGGED)
+                        if(night && name=="Noc") add(Trigger.NIGHT)
+                        if(sinceOff>=900000) add(Trigger.SCREEN_OFF)
+                        if(sinceOff>=1800000 && (off?.level ?: 0)-(v.level ?: 100)>3.0*sinceOff/3600000) add(Trigger.DRAIN)
                     }
                     val changes=now-triggers
-                    val cpuReport = if("Wysoka temperatura" in changes && lens.bridge.available) runCatching {
+                    val cpuReport = if(Trigger.HOT in changes && lens.bridge.available) runCatching {
                         captureCounters(this@Monitor,v.time)
                         val recent=totals(lens.db.counters().read(v.time-1800000),p.nightStart,p.nightEnd)
-                        recent.filter {it.cpu>0}.sortedByDescending {it.cpu}.take(3).joinToString {it.label+" "+it.cpu/1000+" s CPU"}
+                        recent.filter {it.cpu>0}.sortedByDescending {it.cpu}.take(3).joinToString { appName(it.label)+" ("+it.cpu/1000+" s)" }
                     }.getOrNull().orEmpty() else ""
-                    for(flag in changes) {
-                        val body=when(flag){
-                            "Ochrona baterii" -> "Sprawdź limit ładowania w ustawieniach baterii."
-                            "Wysoka temperatura" -> "${v.temp} °C · ${if(v.charging) "podczas ładowania" else "rozładowanie"} $cpuReport"
-                            else -> v.summary()
-                        }
-                        manager.notify(flag.hashCode(),notice("alerts",flag,body))
-                    }
+                    for(flag in changes) alert(manager,meta,flag,v,p,sinceOff,off,cpuReport)
                     // Doze wymuszony przez monitor zdejmujemy po włączeniu ekranu lub podłączeniu ładowarki.
                     if((v.screen || v.charging) && meta.getBoolean("forcedIdle",false) && lens.bridge.available) {
                         runCatching { controls.apply(Action(Kind.DOZE,"urządzenie","unforce")) }
@@ -133,8 +158,8 @@ class Monitor:Service() {
                     }
                     if(base.automatic && lens.bridge.available) {
                         val actions=mutableListOf<Action>()
-                        if(changes.any { it in setOf("Niski poziom","Noc") }) actions+=profiles.plan(controls,p)
-                        if("Ekran wyłączony" in changes && p.idle) {
+                        if(changes.any { it==Trigger.LOW || it==Trigger.NIGHT }) actions+=profiles.plan(controls,p)
+                        if(Trigger.SCREEN_OFF in changes && p.idle) {
                             p.targets.split(',').map { it.trim() }.filter { it.isNotEmpty() }.forEach { actions+=Action(Kind.STOP,it,"stop") }
                             actions+=Action(Kind.DOZE,"urządzenie","force-idle")
                         }

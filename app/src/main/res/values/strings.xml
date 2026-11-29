@@ -440,6 +440,7 @@
   <string name="nr_worse">więcej niż zwykle.</string>
   <string name="nr_usual">podobnie jak zwykle.</string>
   <string name="nr_no_history">porównanie pojawi się po kilku nocach.</string>
+  <string name="nr_show_app">Pokaż aplikację</string>
   <string name="nr_waker">Najczęściej budziła telefon: %1$s (%2$d min).</string>
 
   <!-- Raporty -->
@@ -542,4 +543,41 @@
 
   <string name="shz_lost_title">Shizuku nie działa</string>
   <string name="shz_lost_body">Po restarcie telefonu trzeba ponownie uruchomić usługę w aplikacji Shizuku. Do tego czasu statystyki aplikacji i reguły automatyczne są wstrzymane.</string>
+
+  <!-- Alerty monitora -->
+  <string name="al_low_title">Bateria: %1$d%%</string>
+  <string name="al_low_body">Niski poziom. Profil może ograniczyć ekran i aplikacje w tle, by wydłużyć pracę.</string>
+  <string name="al_hot_title">Telefon jest gorący: %1$s °C</string>
+  <string name="al_hot_body">Ogranicz gry i nawigację, zdejmij etui, nie trzymaj telefonu na słońcu.</string>
+  <string name="al_hot_charging">Nagrzewa się podczas ładowania. Odłącz na chwilę albo użyj wolniejszej ładowarki.</string>
+  <string name="al_hot_cpu">Najbardziej obciążają procesor: %1$s.</string>
+  <string name="al_limit_title">Naładowano do %1$s</string>
+  <string name="al_limit_body">Odłącz ładowarkę, by oszczędzać ogniwo.</string>
+  <string name="al_drain_title">Bateria szybko ubywa przy zgaszonym ekranie</string>
+  <string name="al_drain_body">Ok. %1$s%% na godzinę. Sprawdź, co budzi telefon.</string>
+  <string name="al_plug_title">Wskazówka: ochrona baterii</string>
+  <string name="al_plug_body">Włącz w ustawieniach baterii limit ładowania do 85%%. To najprostszy sposób na dłuższe życie ogniwa.</string>
+
+  <!-- Przewodnik -->
+  <string name="ob_progress">Krok %1$d z %2$d</string>
+  <string name="ob_skip_all">Pomiń</string>
+  <string name="ob_start">Zaczynamy</string>
+  <string name="ob_allow">Zezwól</string>
+  <string name="ob_open_settings">Otwórz ustawienia</string>
+  <string name="ob_next">Dalej</string>
+  <string name="ob_later">Później</string>
+  <string name="ob_finish">Gotowe</string>
+  <string name="ob_monitor_start">Włącz monitor</string>
+  <string name="ob_welcome_title">Witaj w BatteryLens</string>
+  <string name="ob_welcome_body">Pokażemy, co zużywa baterię Twojego telefonu, i pomożemy to poprawić. Konfiguracja zajmie około minuty. Każdy krok możesz pominąć.</string>
+  <string name="ob_notify_title">Powiadomienia</string>
+  <string name="ob_notify_body">Żeby ostrzec Cię o przegrzaniu, szybkim drenażu baterii i wysłać poranny raport nocy.</string>
+  <string name="ob_usage_title">Dane o użyciu</string>
+  <string name="ob_usage_body">Pozwalają pokazać, która aplikacja była otwarta, gdy telefon zużywał najwięcej. Na liście znajdź BatteryLens i włącz dostęp.</string>
+  <string name="ob_bg_title">Praca w tle</string>
+  <string name="ob_bg_body">Bez tego system może usypiać monitor i w historii pojawią się dziury. Sam monitor zużywa bardzo mało energii.</string>
+  <string name="ob_shizuku_title">Shizuku (opcjonalnie)</string>
+  <string name="ob_shizuku_body">Odblokowuje zużycie aplikacji, raport nocy i optymalizację jednym dotknięciem, bez roota. Możesz to zrobić później w Więcej → Dostęp.</string>
+  <string name="ob_monitor_title">Monitor baterii</string>
+  <string name="ob_monitor_body">Zbiera pomiary w tle: częściej przy włączonym ekranie, rzadko podczas snu. Z nich powstają wykresy, raporty i sugestie.</string>
 </resources>
